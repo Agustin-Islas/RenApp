@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frontend_dialysis_record/core/providers/providers.dart';
+import 'package:frontend_dialysis_record/core/utils/concentration_formatter.dart';
 import 'package:frontend_dialysis_record/features/auth/providers/auth_providers.dart';
 import 'package:frontend_dialysis_record/features/sessions/models/session_dto.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
@@ -72,7 +73,7 @@ class _SessionCreateBottomSheetState
   static const _fixedConcentrations = [
     _ConcentrationOption(label: 'Amarillo', value: 1.5),
     _ConcentrationOption(label: 'Verde', value: 2.3),
-    _ConcentrationOption(label: 'Rojo', value: 3.8),
+    _ConcentrationOption(label: 'Rojo', value: 4.25),
   ];
 
   bool _isSameDay(String? dateStr, DateTime target) {
@@ -365,9 +366,7 @@ class _SessionCreateBottomSheetState
 
   bool _same(double a, double b) => (a - b).abs() < 0.0001;
 
-  String _formatConcentration(double value) {
-    return value.toStringAsFixed(1).replaceAll('.', ',');
-  }
+  String _formatConcentration(double value) => formatConcentrationValue(value);
 
   @override
   Widget build(BuildContext context) {

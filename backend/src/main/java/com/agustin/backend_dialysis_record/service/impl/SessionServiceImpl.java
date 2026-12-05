@@ -20,7 +20,7 @@ import java.util.UUID;
 @Service
 @Transactional
 public class SessionServiceImpl implements SessionService {
-    private static final Set<Float> FIXED_CONCENTRATIONS = Set.of(1.5f, 2.3f, 3.8f);
+    private static final Set<Float> FIXED_CONCENTRATIONS = Set.of(1.5f, 2.3f, 4.25f);
 
     private final SessionRepository sessionRepository;
     private final PatientRepository patientRepository;

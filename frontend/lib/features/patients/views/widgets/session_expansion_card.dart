@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:frontend_dialysis_record/features/sessions/models/session_dto.dart';
 import 'package:frontend_dialysis_record/core/design/design.dart';
+import 'package:frontend_dialysis_record/core/utils/concentration_formatter.dart';
 
 class SessionExpansionCard extends StatelessWidget {
   final SessionDto session;
@@ -237,10 +238,7 @@ class SessionExpansionCard extends StatelessWidget {
 
   String _conc(double? c) {
     if (c == null) return '-';
-    final isInt = c % 1 == 0;
-    return isInt
-        ? '${c.toInt()}%'
-        : '${c.toStringAsFixed(1).replaceAll('.', ',')}%';
+    return '${formatConcentrationValue(c)}%';
   }
 
   String _formatDate(String? dateStr) {
@@ -255,8 +253,8 @@ class SessionExpansionCard extends StatelessWidget {
   Color _getConcentrationColor(double? c) {
     if (c == null) return Colors.transparent;
     if ((c - 1.5).abs() < 0.1) return Colors.amber.shade500;
-    if ((c - 2.3).abs() < 0.1 || (c - 2.5).abs() < 0.1) return Colors.green.shade500;
-    if ((c - 3.8).abs() < 0.1 || (c - 4.25).abs() < 0.1) return Colors.red.shade500;
+    if ((c - 2.3).abs() < 0.1) return Colors.green.shade500;
+    if ((c - 4.25).abs() < 0.1) return Colors.red.shade500;
     return Colors.grey.shade400; // Otras concentraciones personalizadas
   }
 

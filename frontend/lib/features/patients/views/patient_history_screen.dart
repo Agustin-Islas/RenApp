@@ -657,17 +657,31 @@ class _UltrafiltrationSummaryCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: AppSpacing.md),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Promedio de cambios diarios',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                        fontWeight: FontWeight.w600,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Promedio de cambios diarios',
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 2),
+                      Text(
+                        'Balance mensual: ${summary.monthlyItem.formattedValue} (${summary.monthlyItem.statusLabel})',
+                        style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                          color: summary.monthlyItem.status == WeeklyFluidStatus.retention
+                              ? const Color(0xFFC0392B)
+                              : summary.monthlyItem.status == WeeklyFluidStatus.ultrafiltration
+                                  ? const Color(0xFF2E7D32)
+                                  : scheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(width: AppSpacing.md),
                 AnimatedNumberText(

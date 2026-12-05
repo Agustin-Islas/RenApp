@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:frontend_dialysis_record/core/design/design.dart';
+import 'package:frontend_dialysis_record/core/utils/concentration_formatter.dart';
 import 'package:frontend_dialysis_record/core/widgets/widgets.dart';
 
 class CustomConcentrationsEditor extends StatefulWidget {
@@ -36,7 +37,7 @@ class _CustomConcentrationsEditorState
   final _ctrl = TextEditingController();
   late List<double> _concentrations;
 
-  static const _fixedConcentrations = [1.5, 2.3, 3.8];
+  static const _fixedConcentrations = [1.5, 2.3, 4.25];
 
   @override
   void initState() {
@@ -82,9 +83,7 @@ class _CustomConcentrationsEditorState
     });
   }
 
-  String _format(double value) {
-    return value.toStringAsFixed(1).replaceAll('.', ',');
-  }
+  String _format(double value) => formatConcentrationValue(value);
 
   @override
   Widget build(BuildContext context) {

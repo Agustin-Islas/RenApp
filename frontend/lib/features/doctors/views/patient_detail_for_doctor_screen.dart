@@ -21,6 +21,7 @@ import 'package:frontend_dialysis_record/features/sessions/views/widgets/day_ses
 import 'package:frontend_dialysis_record/features/doctors/views/widgets/observations_timeline_panel.dart';
 import 'package:frontend_dialysis_record/core/widgets/widgets.dart';
 import 'package:frontend_dialysis_record/core/design/design.dart';
+import 'package:frontend_dialysis_record/core/utils/concentration_formatter.dart';
 
 class PatientDetailForDoctorScreen extends ConsumerStatefulWidget {
   final String patientId;
@@ -682,6 +683,18 @@ class _PatientMonthPanel extends StatelessWidget {
                           fontWeight: FontWeight.w600,
                         ),
                       ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Balance mensual: ${summary.monthlyItem.formattedValue} (${summary.monthlyItem.statusLabel})',
+                        style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                          color: summary.monthlyItem.status == WeeklyFluidStatus.retention
+                              ? const Color(0xFFC0392B)
+                              : summary.monthlyItem.status == WeeklyFluidStatus.ultrafiltration
+                                  ? const Color(0xFF2E7D32)
+                                  : scheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -1074,10 +1087,9 @@ class _DailyUltrafiltrationChartState
           },
         ),
         primaryXAxis: CategoryAxis(
-          crossesAt: 0,
           placeLabelsNearAxisLine: false,
           majorGridLines: const MajorGridLines(width: 0),
-          axisLine: const AxisLine(width: 1.5, color: Colors.grey),
+          axisLine: const AxisLine(width: 0),
           labelStyle: TextStyle(fontSize: 10, color: scheme.onSurfaceVariant),
           interval: daysInMonth > 15 ? 5 : 2,
           labelIntersectAction: AxisLabelIntersectAction.hide,
@@ -1092,6 +1104,17 @@ class _DailyUltrafiltrationChartState
             color: scheme.outlineVariant.withValues(alpha: 0.3),
             dashArray: const <double>[5, 5],
           ),
+          plotBands: <PlotBand>[
+            PlotBand(
+              isVisible: true,
+              start: 0,
+              end: 0,
+              color: Colors.transparent,
+              borderWidth: 1.8,
+              borderColor: scheme.onSurfaceVariant.withValues(alpha: 0.65),
+              shouldRenderAboveSeries: true,
+            ),
+          ],
           labelStyle: TextStyle(fontSize: 10, color: scheme.onSurfaceVariant),
         ),
         legend: Legend(
@@ -1355,19 +1378,16 @@ class _ConcentrationPieChart extends StatelessWidget {
     ];
 
     for (final entry in chartData) {
-      final isInt = entry.key % 1 == 0;
-      final label = isInt
-          ? '${entry.key.toInt()}%'
-          : '${entry.key.toStringAsFixed(1).replaceAll('.', ',')}%';
-          
+      final label = '${formatConcentrationValue(entry.key)}%';
+
       Color color;
-      if (entry.key == 1.5) {
+      if ((entry.key - 1.5).abs() < 0.1) {
         color = const Color(0xFFFFC107); // Amarillo
-      } else if (entry.key == 2.3 || entry.key == 2.5) {
+      } else if ((entry.key - 2.3).abs() < 0.1) {
         color = const Color(0xFF4CAF50); // Verde
-      } else if (entry.key == 4.25) {
+      } else if ((entry.key - 4.25).abs() < 0.1) {
         color = scheme.error; // Rojo
-      } else if (entry.key == 7.5) {
+      } else if ((entry.key - 7.5).abs() < 0.1) {
         color = const Color(0xFF9C27B0); // Morado (Icodextrina)
       } else {
         color = fallbackColors[fallbackColorIndex % fallbackColors.length];

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:frontend_dialysis_record/core/design/design.dart';
+import 'package:frontend_dialysis_record/core/utils/concentration_formatter.dart';
 import 'package:frontend_dialysis_record/core/providers/providers.dart';
 import 'package:frontend_dialysis_record/core/router/app_router.dart';
 import 'package:frontend_dialysis_record/core/widgets/widgets.dart';
@@ -124,9 +125,7 @@ class _PatientProfileScreenState extends ConsumerState<PatientProfileScreen> {
     return '$day/$month/${value.year}';
   }
 
-  String _formatConcentration(double value) {
-    return value.toStringAsFixed(1).replaceAll('.', ',');
-  }
+  String _formatConcentration(double value) => formatConcentrationValue(value);
 
   String? _required(String? value, String label) {
     if (value == null || value.trim().isEmpty) return '$label requerido';
@@ -373,8 +372,8 @@ class _PatientProfileScreenState extends ConsumerState<PatientProfileScreen> {
                           runSpacing: AppSpacing.sm,
                           children: [
                             _DotChip(label: 'Amarillo 1,5%', color: Colors.yellow.shade700),
-                            _DotChip(label: 'Verde 2,4%', color: Colors.green.shade600),
-                            _DotChip(label: 'Rojo 3,8%', color: Colors.red.shade600),
+                            _DotChip(label: 'Verde 2,3%', color: Colors.green.shade600),
+                            _DotChip(label: 'Rojo 4,25%', color: Colors.red.shade600),
                             ..._customConcentrations.map(
                               (value) => _DotChip(
                                 label: '${_formatConcentration(value)}%',

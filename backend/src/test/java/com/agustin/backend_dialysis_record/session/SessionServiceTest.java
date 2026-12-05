@@ -73,7 +73,7 @@ class SessionServiceTest {
         testPatient.setId(patientId);
         testPatient.setName("Juan");
         testPatient.setSurname("Pérez");
-        testPatient.setCustomConcentrations(new ArrayList<>(List.of(4.25f)));
+        testPatient.setCustomConcentrations(new ArrayList<>(List.of(3.0f)));
     }
 
     // ═══════════════════════════════════════════════════════
@@ -212,10 +212,10 @@ class SessionServiceTest {
          * Resultado esperado: Concentración personalizada aceptada
          */
         @Test
-        @DisplayName("F-10 — Concentración personalizada (4.25%) es aceptada")
+        @DisplayName("F-10 — Concentración personalizada (3.0%) es aceptada")
         void concentracionPersonalizada_aceptada() {
-            SessionDto dto = buildSessionDto(4.25f);
-            Session entity = buildSessionEntity(4.25f);
+            SessionDto dto = buildSessionDto(3.0f);
+            Session entity = buildSessionEntity(3.0f);
 
             when(patientRepository.findById(patientId)).thenReturn(Optional.of(testPatient));
             when(sessionMapper.toEntity(dto)).thenReturn(entity);
@@ -231,10 +231,10 @@ class SessionServiceTest {
         /**
          * Caso de prueba: F-09
          * Evaluación: Funcional (Capítulo 6, Sección 6.2)
-         * Resultado esperado: Concentraciones fijas (1.5%, 2.3%, 3.8%) aceptadas
+         * Resultado esperado: Concentraciones fijas (1.5%, 2.3%, 4.25%) aceptadas
          */
         @ParameterizedTest(name = "Concentración fija {0}% aceptada")
-        @ValueSource(floats = {1.5f, 2.3f, 3.8f})
+        @ValueSource(floats = {1.5f, 2.3f, 4.25f})
         @DisplayName("F-09 — Concentraciones fijas son aceptadas")
         void concentracionesFijas_aceptadas(float concentration) {
             SessionDto dto = buildSessionDto(concentration);

@@ -11,7 +11,11 @@ enum WeeklyFluidStatus {
 class WeeklyFluidSummaryItem {
   final int weekNumber;
   final String dateRangeLabel;
-  final int averageValue; // Magnitud absoluta en ml/día
+  /// Promedio diario con signo según la convención clínica (`infusión - drenaje`):
+  /// - Negativo (`< 0`): Ultrafiltración (extracción neta de líquido)
+  /// - Positivo (`> 0`): Retención hídrica
+  /// - Cero (`0`): Neutro o sin datos
+  final int averageValue;
   final WeeklyFluidStatus status;
   final int closedDays;
   final int rawSum;
@@ -25,17 +29,59 @@ class WeeklyFluidSummaryItem {
     required this.rawSum,
   });
 
-  /// Valor formateado con signo semántico según el estado:
-  /// - UF: "+380 ml/día"
-  /// - Retención: "150 ml/día" (sin signo menos, absoluto)
+  /// Construye un ítem de resumen preservando el signo algebraico de `infusión - drenaje`.
+  factory WeeklyFluidSummaryItem.fromRange({
+    required int weekNumber,
+    required String dateRangeLabel,
+    required int closedDays,
+    required int rawSum,
+  }) {
+    if (closedDays <= 0) {
+      return WeeklyFluidSummaryItem(
+        weekNumber: weekNumber,
+        dateRangeLabel: dateRangeLabel,
+        averageValue: 0,
+        status: WeeklyFluidStatus.noData,
+        closedDays: 0,
+        rawSum: 0,
+      );
+    }
+
+    final avg = (rawSum / closedDays).round();
+    final WeeklyFluidStatus status;
+    if (rawSum < 0) {
+      status = WeeklyFluidStatus.ultrafiltration;
+    } else if (rawSum > 0) {
+      status = WeeklyFluidStatus.retention;
+    } else {
+      status = WeeklyFluidStatus.neutral;
+    }
+
+    return WeeklyFluidSummaryItem(
+      weekNumber: weekNumber,
+      dateRangeLabel: dateRangeLabel,
+      averageValue: avg,
+      status: status,
+      closedDays: closedDays,
+      rawSum: rawSum,
+    );
+  }
+
+  /// Valor formateado conservando el signo clínico (`infusión - drenaje`):
+  /// - UF: "-380 ml/día" (promedio negativo = extracción neta)
+  /// - Retención: "+150 ml/día" (promedio positivo = retención)
   /// - Neutro: "0 ml/día"
   /// - Sin datos: "-- ml/día"
   String get formattedValue {
     switch (status) {
       case WeeklyFluidStatus.ultrafiltration:
-        return '+$averageValue ml/día';
+        if (averageValue == 0) return '0 ml/día';
+        final signed = averageValue > 0 ? -averageValue : averageValue;
+        return '$signed ml/día';
       case WeeklyFluidStatus.retention:
-        return '$averageValue ml/día';
+        if (averageValue == 0) return '0 ml/día';
+        final signed = averageValue < 0 ? -averageValue : averageValue;
+        return '+$signed ml/día';
       case WeeklyFluidStatus.neutral:
         return '0 ml/día';
       case WeeklyFluidStatus.noData:
@@ -57,18 +103,71 @@ class WeeklyFluidSummaryItem {
     }
   }
 
-  /// Tooltip explicativo según el estado clínico (Opción 2 aprobada):
+  /// Tooltip explicativo según la convención clínica validada:
   String get tooltipMessage {
     switch (status) {
       case WeeklyFluidStatus.ultrafiltration:
-        return 'Ultrafiltración (UF): Promedio diario de líquido extraído. Indica que eliminó más líquido del que ingresó.';
+        return 'Ultrafiltración (UF): Promedio diario negativo (infusión - drenaje). Indica que extrajo más líquido del que infundió.';
       case WeeklyFluidStatus.retention:
-        return 'Retención: Promedio diario de líquido retenido. Indica que salió menos líquido del que ingresó.';
+        return 'Retención: Promedio diario positivo (infusión - drenaje). Indica que drenó menos líquido del que infundió.';
       case WeeklyFluidStatus.neutral:
         return 'Neutro: Promedio diario neutro. La infusión y el drenaje fueron iguales.';
       case WeeklyFluidStatus.noData:
         return 'Sin datos: Período sin jornadas clínicas finalizadas.';
     }
+  }
+}
+
+/// Utilidades compartidas de jornada clínica para calculadoras de UF/retención.
+abstract final class ClinicalSessionDateHelper {
+  static DateTime currentClinicalDate([DateTime? now]) {
+    final reference = now ?? DateTime.now();
+    return reference.hour < 5
+        ? DateUtils.dateOnly(reference.subtract(const Duration(days: 1)))
+        : DateUtils.dateOnly(reference);
+  }
+
+  static DateTime? resolveClinicalDay(SessionDto session) {
+    final date = parseDate(session.date);
+    if (date == null) return null;
+
+    var day = DateUtils.dateOnly(date);
+    final hourStr = session.hour;
+    if (hourStr != null && hourStr.isNotEmpty) {
+      final timeParts = hourStr.split(':');
+      if (timeParts.isNotEmpty) {
+        final h = int.tryParse(timeParts[0]);
+        if (h != null && h < 5) {
+          day = day.subtract(const Duration(days: 1));
+        }
+      }
+    }
+    return day;
+  }
+
+  static int sessionPartial(SessionDto session) {
+    return session.partial ?? ((session.infusion ?? 0) - (session.drainage ?? 0));
+  }
+
+  static DateTime? parseDate(String? dateStr) {
+    if (dateStr == null || dateStr.isEmpty) return null;
+    final iso = DateTime.tryParse(dateStr);
+    if (iso != null) return iso;
+    final parts = dateStr.split(RegExp(r'[/.-]'));
+    if (parts.length == 3) {
+      final d = int.tryParse(parts[0]);
+      final m = int.tryParse(parts[1]);
+      final y = int.tryParse(parts[2]);
+      if (d != null && m != null && y != null) {
+        if (y > 1000 && m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+          return DateTime(y, m, d);
+        }
+        if (d > 1000 && m >= 1 && m <= 12 && y >= 1 && y <= 31) {
+          return DateTime(d, m, y);
+        }
+      }
+    }
+    return null;
   }
 }
 
@@ -86,6 +185,20 @@ class MonthlyUltrafiltrationSummary {
     required this.elapsedDays,
     required this.weeklyItems,
   });
+
+  int get totalClosedDays =>
+      weeklyItems.fold<int>(0, (sum, item) => sum + item.closedDays);
+
+  int get totalBalance =>
+      weeklyItems.fold<int>(0, (sum, item) => sum + item.rawSum);
+
+  /// Resumen consolidado del mes con el mismo criterio de signo que las semanas.
+  WeeklyFluidSummaryItem get monthlyItem => WeeklyFluidSummaryItem.fromRange(
+        weekNumber: 0,
+        dateRangeLabel: 'Mensual',
+        closedDays: totalClosedDays,
+        rawSum: totalBalance,
+      );
 
   factory MonthlyUltrafiltrationSummary.empty(DateTime month) {
     final monthStart = DateUtils.dateOnly(DateTime(month.year, month.month, 1));
@@ -112,11 +225,9 @@ class MonthlyUltrafiltrationSummary {
 
     final emptyItems = List.generate(
       4,
-      (i) => WeeklyFluidSummaryItem(
+      (i) => WeeklyFluidSummaryItem.fromRange(
         weekNumber: i + 1,
         dateRangeLabel: ranges[i],
-        averageValue: 0,
-        status: WeeklyFluidStatus.noData,
         closedDays: 0,
         rawSum: 0,
       ),
@@ -136,16 +247,15 @@ class MonthlyUltrafiltrationCalculator {
   static MonthlyUltrafiltrationSummary calculate({
     required DateTime month,
     required List<SessionDto> sessions,
+    DateTime? nowOverride,
   }) {
     final monthStart = DateUtils.dateOnly(DateTime(month.year, month.month, 1));
     final monthEnd = DateUtils.dateOnly(
       DateTime(month.year, month.month + 1, 0),
     );
 
-    final nowDateTime = DateTime.now();
-    final currentClinicalDate = nowDateTime.hour < 5
-        ? DateUtils.dateOnly(nowDateTime.subtract(const Duration(days: 1)))
-        : DateUtils.dateOnly(nowDateTime);
+    final currentClinicalDate =
+        ClinicalSessionDateHelper.currentClinicalDate(nowOverride);
 
     final actualWeekDayCounts = List<int>.filled(4, 0);
     for (int i = 1; i <= monthEnd.day; i++) {
@@ -166,27 +276,9 @@ class MonthlyUltrafiltrationCalculator {
     var totalChanges = 0;
 
     for (final session in sessions) {
-      final dateValue = session.date;
-      if (dateValue == null) continue;
-      final date = _parseDate(dateValue);
-      if (date == null) continue;
-
-      var day = DateUtils.dateOnly(date);
-
-      // Ajuste de jornada clínica: recambios post-medianoche pertenecen a la jornada anterior
-      final hourStr = session.hour;
-      if (hourStr != null && hourStr.isNotEmpty) {
-        final timeParts = hourStr.split(':');
-        if (timeParts.isNotEmpty) {
-          final h = int.tryParse(timeParts[0]);
-          if (h != null && h < 5) {
-            day = day.subtract(const Duration(days: 1));
-          }
-        }
-      }
-
+      final day = ClinicalSessionDateHelper.resolveClinicalDay(session);
+      if (day == null) continue;
       if (day.isBefore(monthStart) || day.isAfter(monthEnd)) continue;
-
       if (!day.isBefore(currentClinicalDate)) continue;
 
       totalChanges++;
@@ -198,9 +290,7 @@ class MonthlyUltrafiltrationCalculator {
           ? 2
           : 3;
       if (weekIndex < 0 || weekIndex > 3) continue;
-      weekTotals[weekIndex] +=
-          session.partial ??
-          ((session.infusion ?? 0) - (session.drainage ?? 0));
+      weekTotals[weekIndex] += ClinicalSessionDateHelper.sessionPartial(session);
     }
 
     int elapsedDays;
@@ -219,78 +309,24 @@ class MonthlyUltrafiltrationCalculator {
       'Días 22 - ${monthEnd.day}',
     ];
 
-    final weeklyItems = <WeeklyFluidSummaryItem>[];
-    for (int i = 0; i < 4; i++) {
-      final closedDays = actualWeekDayCounts[i];
-      final sum = weekTotals[i];
-
-      if (closedDays == 0) {
-        weeklyItems.add(
-          WeeklyFluidSummaryItem(
-            weekNumber: i + 1,
-            dateRangeLabel: dateRanges[i],
-            averageValue: 0,
-            status: WeeklyFluidStatus.noData,
-            closedDays: 0,
-            rawSum: 0,
-          ),
-        );
-      } else {
-        final avg = (sum.abs() / closedDays).round();
-        WeeklyFluidStatus status;
-        if (sum < 0) {
-          // Balance neto negativo = El paciente drenó más de lo que infundió (UF efectiva)
-          status = WeeklyFluidStatus.ultrafiltration;
-        } else if (sum > 0) {
-          // Balance neto positivo = El paciente infundió más de lo que drenó (Retención hídrica)
-          status = WeeklyFluidStatus.retention;
-        } else {
-          status = WeeklyFluidStatus.neutral;
-        }
-
-        weeklyItems.add(
-          WeeklyFluidSummaryItem(
-            weekNumber: i + 1,
-            dateRangeLabel: dateRanges[i],
-            averageValue: avg,
-            status: status,
-            closedDays: closedDays,
-            rawSum: sum,
-          ),
-        );
-      }
-    }
+    final weeklyItems = List.generate(
+      4,
+      (i) => WeeklyFluidSummaryItem.fromRange(
+        weekNumber: i + 1,
+        dateRangeLabel: dateRanges[i],
+        closedDays: actualWeekDayCounts[i],
+        rawSum: weekTotals[i],
+      ),
+    );
 
     return MonthlyUltrafiltrationSummary(
       totalChanges: totalChanges,
-      weeklyUltrafiltration: weeklyItems.map((e) {
-        if (e.status == WeeklyFluidStatus.noData) return 0;
-        return e.status == WeeklyFluidStatus.retention ? e.averageValue : e.averageValue;
-      }).toList(),
+      weeklyUltrafiltration: weeklyItems
+          .map((e) => e.status == WeeklyFluidStatus.noData ? 0 : e.averageValue)
+          .toList(),
       weekDayCounts: actualWeekDayCounts.map((c) => c == 0 ? 1 : c).toList(),
       elapsedDays: elapsedDays,
       weeklyItems: weeklyItems,
     );
-  }
-
-  static DateTime? _parseDate(String? dateStr) {
-    if (dateStr == null || dateStr.isEmpty) return null;
-    final iso = DateTime.tryParse(dateStr);
-    if (iso != null) return iso;
-    final parts = dateStr.split(RegExp(r'[/.-]'));
-    if (parts.length == 3) {
-      final d = int.tryParse(parts[0]);
-      final m = int.tryParse(parts[1]);
-      final y = int.tryParse(parts[2]);
-      if (d != null && m != null && y != null) {
-        if (y > 1000 && m >= 1 && m <= 12 && d >= 1 && d <= 31) {
-          return DateTime(y, m, d);
-        }
-        if (d > 1000 && m >= 1 && m <= 12 && y >= 1 && y <= 31) {
-          return DateTime(d, m, y);
-        }
-      }
-    }
-    return null;
   }
 }

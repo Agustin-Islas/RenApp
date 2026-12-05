@@ -1,0 +1,2226 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RenApp | Sistema de Información para Diálisis Peritoneal (DPCA)</title>
+  <meta name="description" content="RenApp digitaliza y simplifica el registro de Diálisis Peritoneal Continua Ambulatoria (DPCA). Cálculo automático de balances hídricos, seguimiento longitudinal para el nefrólogo y reportes oficiales en un clic." />
+  <link rel="icon" type="image/webp" href="../public_landing/favicon.webp" />
+
+  <!-- OpenGraph -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="RenApp — Diálisis Peritoneal Digital, Simple y Segura" />
+  <meta property="og:description" content="Eliminá el papel y los errores de cálculo. La plataforma que conecta al paciente renal en su hogar con el equipo de nefrología." />
+  <meta property="og:image" content="../public_landing/logo.webp" />
+
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Phosphor Icons -->
+  <script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
+
+  <!-- JSON-LD Structured Data -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "RenApp",
+    "applicationCategory": "MedicalApplication",
+    "operatingSystem": "Android, Web",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "ARS" },
+    "author": {
+      "@type": "Person",
+      "name": "Agustín Islas",
+      "affiliation": { "@type": "EducationalOrganization", "name": "Universidad Nacional del Sur (UNS)" }
+    }
+  }
+  </script>
+
+  <style>
+    :root {
+      /* Superficies */
+      --bg-page: #F8FAFC;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #F1F5F9;
+      --border: #E2E8F0;
+
+      /* Identidad */
+      --blue: #005EB8;
+      --blue-hover: #004B93;
+      --blue-subtle: #EBF4FF;
+      --dark: #0F3057;
+
+      /* Acento clínico */
+      --teal: #00A3AD;
+      --teal-hover: #008891;
+
+      /* Semántica UF / Retención */
+      --uf-bg: #E8F5E9;
+      --uf-text: #1B5E20;
+      --retention-bg: #FBE9E7;
+      --retention-text: #BF360C;
+
+      /* Dextrosa */
+      --dex15-bg: #FEF9C3;  --dex15-border: #EAB308;
+      --dex23-bg: #DCFCE7;  --dex23-border: #22C55E;
+      --dex425-bg: #FEE2E2; --dex425-border: #EF4444;
+
+      /* Alertas */
+      --amber: #D97706;
+      --red: #DC2626;
+
+      /* Texto */
+      --text-1: #0F172A;
+      --text-2: #334155;
+      --text-3: #64748B;
+
+      /* Morfología */
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-xl: 24px;
+      --shadow-card: 0 4px 20px -2px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
+      --shadow-hover: 0 12px 30px -4px rgba(15, 23, 42, 0.1), 0 4px 8px -2px rgba(15, 23, 42, 0.04);
+      --shadow-mockup: 0 20px 50px -10px rgba(15, 48, 87, 0.15), 0 8px 16px -4px rgba(0, 0, 0, 0.06);
+    }
+
+    /* Base & Reset */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      font-size: 16px;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-2);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, h4, h5, h6 {
+      color: var(--text-1);
+      font-weight: 700;
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+    }
+
+    p {
+      font-size: 1rem;
+      color: var(--text-2);
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    img {
+      max-width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Scroll progress bar */
+    #scroll-progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 3px;
+      width: 100%;
+      background: linear-gradient(90deg, var(--blue), var(--teal));
+      transform-origin: left;
+      transform: scaleX(0);
+      z-index: 1001;
+      transition: transform 0.08s ease-out;
+    }
+
+    /* Scroll to Top button */
+    #scroll-top {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      width: 48px;
+      height: 48px;
+      border-radius: var(--radius-sm);
+      background-color: var(--dark);
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      cursor: pointer;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(12px);
+      transition: all 0.25s ease;
+      z-index: 999;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    #scroll-top.visible {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+
+    #scroll-top:hover {
+      background-color: var(--blue);
+    }
+
+    /* Animaciones suaves al scroll */
+    .animate-in {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+      will-change: opacity, transform;
+    }
+
+    .animate-in.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Botones y Badges Generales */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      border-radius: var(--radius-sm);
+      padding: 12px 24px;
+      min-height: 48px;
+      cursor: pointer;
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+      text-align: center;
+      border: 1px solid transparent;
+      user-select: none;
+    }
+
+    .btn-primary {
+      background-color: var(--blue);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--blue-hover);
+      box-shadow: 0 4px 12px rgba(0, 94, 184, 0.25);
+    }
+
+    .btn-teal {
+      background-color: var(--teal);
+      color: #FFFFFF;
+    }
+
+    .btn-teal:hover {
+      background-color: var(--teal-hover);
+      box-shadow: 0 4px 12px rgba(0, 163, 173, 0.25);
+    }
+
+    .btn-outline {
+      background-color: #FFFFFF;
+      border-color: var(--border);
+      color: var(--text-1);
+    }
+
+    .btn-outline:hover {
+      border-color: var(--blue);
+      color: var(--blue);
+      background-color: var(--blue-subtle);
+    }
+
+    .btn-outline-white {
+      background-color: transparent;
+      border-color: rgba(255, 255, 255, 0.3);
+      color: #FFFFFF;
+    }
+
+    .btn-outline-white:hover {
+      border-color: #FFFFFF;
+      background-color: rgba(255, 255, 255, 0.1);
+    }
+
+    .badge-subtle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border);
+      color: var(--text-3);
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+
+    /* ==========================================================================
+       S1 — Navbar Fijo
+       ========================================================================== */
+    .navbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 72px;
+      z-index: 1000;
+      transition: background-color 0.25s ease, border-color 0.25s ease, backdrop-filter 0.25s ease;
+      background-color: rgba(248, 250, 252, 0.85);
+      border-bottom: 1px solid transparent;
+    }
+
+    .navbar.scrolled {
+      background-color: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.03);
+    }
+
+    .navbar-inner {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .navbar-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo {
+      width: 36px;
+      height: 36px;
+      object-fit: contain;
+    }
+
+    .brand-name {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--dark);
+      letter-spacing: -0.02em;
+    }
+
+    .navbar-nav {
+      display: flex;
+      align-items: center;
+      list-style: none;
+      gap: 28px;
+    }
+
+    .nav-link {
+      font-size: 0.93rem;
+      font-weight: 500;
+      color: var(--text-2);
+      transition: color 0.15s ease;
+    }
+
+    .nav-link:hover {
+      color: var(--blue);
+    }
+
+    .navbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .hamburger-btn {
+      display: none;
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      width: 44px;
+      height: 44px;
+      font-size: 24px;
+      color: var(--text-1);
+      cursor: pointer;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .mobile-menu {
+      display: none;
+      position: fixed;
+      top: 72px;
+      left: 0;
+      width: 100%;
+      background-color: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      padding: 24px;
+      flex-direction: column;
+      gap: 16px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+      z-index: 998;
+    }
+
+    .mobile-menu.active {
+      display: flex;
+    }
+
+    .mobile-menu .nav-link {
+      padding: 10px 0;
+      font-size: 1.05rem;
+      border-bottom: 1px solid var(--bg-subtle);
+    }
+
+    .mobile-menu .navbar-actions-mobile {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    /* ==========================================================================
+       S2 — Hero SaaS (Sticky + Curtain Cover)
+       ========================================================================== */
+    .hero-sticky-container {
+      position: sticky;
+      top: 72px;
+      z-index: 1;
+      padding: 56px 0 72px;
+      background-color: var(--bg-page);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      will-change: transform, opacity;
+    }
+
+    .hero-content {
+      text-align: center;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .hero-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background-color: var(--blue-subtle);
+      border: 1px solid rgba(0, 94, 184, 0.2);
+      color: var(--blue);
+      padding: 6px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 24px;
+    }
+
+    .hero-title {
+      font-size: 3.25rem;
+      line-height: 1.15;
+      letter-spacing: -0.035em;
+      margin-bottom: 20px;
+      color: var(--text-1);
+    }
+
+    .hero-title .gradient-text {
+      background: linear-gradient(90deg, var(--blue), var(--teal));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: inline;
+    }
+
+    .hero-subtitle {
+      font-size: 1.2rem;
+      line-height: 1.6;
+      color: var(--text-2);
+      margin: 0 auto 32px;
+      max-width: 720px;
+    }
+
+    .hero-ctas {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+
+    .hero-microcopy {
+      font-size: 0.85rem;
+      color: var(--text-3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 48px;
+    }
+
+    /* SaaS Showcase Component */
+    .hero-showcase {
+      position: relative;
+      max-width: 980px;
+      margin: 0 auto;
+    }
+
+    .showcase-browser {
+      background-color: var(--bg-card);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-mockup);
+      overflow: hidden;
+      transition: transform 0.3s ease;
+    }
+
+    .showcase-header {
+      background-color: #F8FAFC;
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .showcase-dots {
+      display: flex;
+      gap: 6px;
+    }
+
+    .showcase-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .dot-red { background-color: #EF4444; }
+    .dot-yellow { background-color: #F59E0B; }
+    .dot-green { background-color: #10B981; }
+
+    .showcase-tab-title {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-3);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .showcase-img {
+      width: 100%;
+      height: auto;
+      max-height: 480px;
+      object-fit: cover;
+      object-position: top;
+      display: block;
+      cursor: pointer;
+    }
+
+    /* Floating SaaS Benefit Cards */
+    .floating-card {
+      position: absolute;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 18px;
+      box-shadow: 0 10px 25px -4px rgba(15, 23, 42, 0.12);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      z-index: 5;
+      animation: floatBadge 4s ease-in-out infinite alternate;
+    }
+
+    @keyframes floatBadge {
+      0% { transform: translateY(0); }
+      100% { transform: translateY(-8px); }
+    }
+
+    .floating-card-left {
+      bottom: -20px;
+      left: -24px;
+    }
+
+    .floating-card-right {
+      top: 40px;
+      right: -24px;
+      animation-delay: -2s;
+    }
+
+    .floating-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .icon-uf {
+      background-color: var(--uf-bg);
+      color: var(--uf-text);
+    }
+
+    .icon-chart {
+      background-color: var(--blue-subtle);
+      color: var(--blue);
+    }
+
+    .floating-info h4 {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text-1);
+      margin-bottom: 2px;
+    }
+
+    .floating-info p {
+      font-size: 0.78rem;
+      color: var(--text-3);
+      font-weight: 500;
+    }
+
+    /* ==========================================================================
+       TELÓN / CORTINA (Curtain Wrapper que tapa el hero al scrollear)
+       ========================================================================== */
+    .curtain-wrapper {
+      position: relative;
+      z-index: 10;
+      background-color: var(--bg-page);
+      border-top: 1px solid var(--border);
+      border-radius: 36px 36px 0 0;
+      box-shadow: 0 -24px 64px rgba(15, 23, 42, 0.12), 0 -2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    /* ==========================================================================
+       S3 — Franja de Impacto Clínico
+       ========================================================================== */
+    .impact-section {
+      background-color: var(--bg-card);
+      border-radius: 36px 36px 0 0;
+      padding: 64px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .impact-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 24px;
+      margin-bottom: 32px;
+    }
+
+    .impact-card {
+      border: 1px solid var(--border);
+      background-color: var(--bg-page);
+      border-radius: var(--radius-lg);
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      text-align: center;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .impact-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-card);
+    }
+
+    .impact-metric {
+      font-size: 2.75rem;
+      font-weight: 800;
+      color: var(--blue);
+      line-height: 1;
+      margin-bottom: 10px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .impact-label {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text-1);
+      margin-bottom: 6px;
+    }
+
+    .impact-desc {
+      font-size: 0.875rem;
+      color: var(--text-3);
+      line-height: 1.45;
+    }
+
+    .impact-footer {
+      text-align: center;
+      font-size: 0.9rem;
+      color: var(--text-3);
+      max-width: 800px;
+      margin: 0 auto;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* ==========================================================================
+       S4 — Por qué RenApp (Solución vs Papel)
+       ========================================================================== */
+    .solution-section {
+      padding: 88px 0;
+      background-color: var(--bg-card);
+    }
+
+    .section-header {
+      text-align: center;
+      max-width: 720px;
+      margin: 0 auto 48px;
+    }
+
+    .section-header h2 {
+      font-size: 2.25rem;
+      margin-bottom: 14px;
+    }
+
+    .section-header p {
+      font-size: 1.1rem;
+      color: var(--text-2);
+    }
+
+    .value-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+    }
+
+    .value-card {
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      background-color: var(--bg-page);
+      padding: 32px 28px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .value-card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-hover);
+    }
+
+    .value-icon-box {
+      width: 52px;
+      height: 52px;
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      margin-bottom: 20px;
+    }
+
+    .icon-blue-box { background-color: var(--blue-subtle); color: var(--blue); }
+    .icon-teal-box { background-color: #E6FFFA; color: var(--teal); }
+    .icon-dark-box { background-color: #F1F5F9; color: var(--dark); }
+
+    .value-card h3 {
+      font-size: 1.3rem;
+      margin-bottom: 12px;
+    }
+
+    .value-card p {
+      font-size: 0.95rem;
+      color: var(--text-2);
+      line-height: 1.55;
+    }
+
+    /* ==========================================================================
+       S5 — Experiencia Dual (Pacientes y Nefrólogos)
+       ========================================================================== */
+    .dual-section {
+      padding: 96px 0;
+      background-color: var(--bg-page);
+    }
+
+    /* Tab switcher */
+    .tab-switcher-wrapper {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 56px;
+    }
+
+    .tab-switcher {
+      display: inline-flex;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 4px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 24px;
+      min-height: 48px;
+      font-size: 1rem;
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+      border: none;
+      background: none;
+      color: var(--text-2);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn.active {
+      background-color: var(--blue);
+      color: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(0, 94, 184, 0.25);
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    /* Feature block layout */
+    .feature-row {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 56px;
+      align-items: center;
+    }
+
+    .feature-content h3 {
+      font-size: 2rem;
+      margin-bottom: 16px;
+    }
+
+    .feature-desc {
+      font-size: 1.05rem;
+      color: var(--text-2);
+      margin-bottom: 24px;
+      line-height: 1.6;
+    }
+
+    .feature-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .feature-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      font-size: 0.95rem;
+      color: var(--text-2);
+    }
+
+    .feature-list li i {
+      color: var(--teal);
+      font-size: 20px;
+      margin-top: 2px;
+      flex-shrink: 0;
+    }
+
+    /* Dextrose chips */
+    .dex-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .dex-pill {
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid;
+    }
+
+    .chip-dex-15 { background-color: var(--dex15-bg); border-color: var(--dex15-border); color: #854D0E; }
+    .chip-dex-23 { background-color: var(--dex23-bg); border-color: var(--dex23-border); color: #166534; }
+    .chip-dex-425 { background-color: var(--dex425-bg); border-color: var(--dex425-border); color: #991B1B; }
+
+    /* Mockups */
+    .mockup-frame {
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+      cursor: pointer;
+      background-color: #FFFFFF;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .mockup-frame:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-hover);
+    }
+
+    .mockup-mobile-container {
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+    }
+
+    .mockup-mobile-img {
+      max-width: 290px;
+      width: 100%;
+    }
+
+    /* ==========================================================================
+       S6 — Reportes Oficiales en PDF
+       ========================================================================== */
+    .reports-section {
+      background-color: var(--bg-card);
+      padding: 96px 0;
+      border-top: 1px solid var(--border);
+    }
+
+    .reports-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 56px;
+      align-items: center;
+    }
+
+    .reports-content h2 {
+      font-size: 2.15rem;
+      margin-bottom: 14px;
+    }
+
+    .reports-intro {
+      font-size: 1.05rem;
+      color: var(--text-2);
+      margin-bottom: 28px;
+    }
+
+    .report-types {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .report-type-card {
+      background-color: var(--bg-page);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+    }
+
+    .report-type-card i {
+      font-size: 24px;
+      color: var(--blue);
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .report-type-card h4 {
+      font-size: 1rem;
+      margin-bottom: 4px;
+    }
+
+    .report-type-card p {
+      font-size: 0.88rem;
+      color: var(--text-3);
+    }
+
+    .report-visual {
+      display: flex;
+      justify-content: center;
+    }
+
+    .report-preview-img {
+      max-width: 440px;
+      width: 100%;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-card);
+      cursor: pointer;
+      transition: transform 0.25s ease;
+    }
+
+    .report-preview-img:hover {
+      transform: translateY(-4px);
+    }
+
+    /* ==========================================================================
+       S7 — Seguridad y Confidencialidad
+       ========================================================================== */
+    .security-section {
+      background-color: var(--dark);
+      color: #FFFFFF;
+      padding: 88px 0;
+    }
+
+    .security-section .section-header h2 {
+      color: #FFFFFF;
+    }
+
+    .security-section .section-header p {
+      color: #94A3B8;
+    }
+
+    .security-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+    }
+
+    .security-card {
+      background-color: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: var(--radius-lg);
+      padding: 28px 24px;
+      display: flex;
+      flex-direction: column;
+      transition: background-color 0.2s ease;
+    }
+
+    .security-card:hover {
+      background-color: rgba(255, 255, 255, 0.08);
+    }
+
+    .security-icon {
+      font-size: 32px;
+      color: var(--teal);
+      margin-bottom: 16px;
+    }
+
+    .security-card h3 {
+      font-size: 1.15rem;
+      color: #FFFFFF;
+      margin-bottom: 10px;
+    }
+
+    .security-card p {
+      color: #CBD5E1;
+      font-size: 0.9rem;
+      line-height: 1.55;
+    }
+
+    /* ==========================================================================
+       S8 — Preguntas Frecuentes (FAQ)
+       ========================================================================== */
+    .faq-section {
+      padding: 88px 0;
+      background-color: var(--bg-page);
+    }
+
+    .faq-container {
+      max-width: 800px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .faq-item {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      transition: border-color 0.2s ease;
+    }
+
+    .faq-item.active {
+      border-color: rgba(0, 94, 184, 0.4);
+    }
+
+    .faq-question {
+      width: 100%;
+      min-height: 60px;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background: none;
+      border: none;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text-1);
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .faq-icon {
+      font-size: 18px;
+      color: var(--text-3);
+      transition: transform 0.25s ease, color 0.25s ease;
+      flex-shrink: 0;
+    }
+
+    .faq-item.active .faq-icon {
+      transform: rotate(180deg);
+      color: var(--blue);
+    }
+
+    .faq-answer {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.3s cubic-bezier(0, 1, 0, 1), padding 0.3s ease;
+      padding: 0 20px;
+      color: var(--text-2);
+      font-size: 0.93rem;
+      line-height: 1.55;
+    }
+
+    .faq-item.active .faq-answer {
+      max-height: 400px;
+      padding-bottom: 20px;
+      transition: max-height 0.35s ease-in-out, padding 0.2s ease;
+    }
+
+    /* ==========================================================================
+       S9 — CTA Final & Footer
+       ========================================================================== */
+    .cta-banner {
+      background: linear-gradient(180deg, var(--dark) 0%, #0A1E3D 100%);
+      color: #FFFFFF;
+      padding: 80px 0;
+      text-align: center;
+    }
+
+    .cta-banner-content {
+      max-width: 680px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .cta-logo {
+      width: 56px;
+      height: 56px;
+      margin-bottom: 20px;
+      object-fit: contain;
+    }
+
+    .cta-banner h2 {
+      font-size: 2.35rem;
+      color: #FFFFFF;
+      margin-bottom: 14px;
+    }
+
+    .cta-banner p {
+      font-size: 1.1rem;
+      color: #CBD5E1;
+      margin-bottom: 28px;
+    }
+
+    .cta-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+
+    .cta-mail-link {
+      font-size: 0.88rem;
+      color: #94A3B8;
+      transition: color 0.2s ease;
+    }
+
+    .cta-mail-link:hover {
+      color: #FFFFFF;
+    }
+
+    /* Footer */
+    .main-footer {
+      background-color: #020617;
+      color: #94A3B8;
+      padding: 56px 0 32px;
+      font-size: 0.875rem;
+    }
+
+    .footer-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 24px;
+      margin-bottom: 28px;
+    }
+
+    .footer-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .footer-logo {
+      width: 28px;
+      height: 28px;
+    }
+
+    .footer-brand-name {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #FFFFFF;
+    }
+
+    .footer-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      list-style: none;
+    }
+
+    .footer-link {
+      color: #94A3B8;
+      transition: color 0.15s ease;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .footer-link:hover {
+      color: #FFFFFF;
+    }
+
+    .footer-copyright {
+      color: #64748B;
+      margin-bottom: 24px;
+    }
+
+    .medical-disclaimer {
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      padding-top: 20px;
+      font-size: 0.75rem;
+      color: #64748B;
+      line-height: 1.6;
+    }
+
+    .medical-disclaimer strong {
+      color: #94A3B8;
+    }
+
+    /* Modal de Imagen */
+    .image-modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 2000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    .image-modal-overlay.active {
+      display: flex;
+      opacity: 1;
+    }
+
+    .image-modal-box {
+      max-width: 900px;
+      width: 100%;
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .modal-close-btn {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.7);
+      color: #FFFFFF;
+      border: none;
+      font-size: 20px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+    }
+
+    .modal-img-wrapper {
+      background: #0F172A;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      max-height: 75vh;
+      overflow: auto;
+    }
+
+    .modal-img-wrapper img {
+      max-height: 75vh;
+      object-fit: contain;
+      width: auto;
+    }
+
+    .modal-caption {
+      padding: 14px 20px;
+      background: var(--bg-card);
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: var(--text-2);
+      border-top: 1px solid var(--border);
+      text-align: center;
+    }
+
+    /* ==========================================================================
+       Responsive Media Queries
+       ========================================================================== */
+    @media (max-width: 1024px) {
+      .hero-title {
+        font-size: 2.75rem;
+      }
+      .impact-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .value-grid {
+        grid-template-columns: 1fr;
+      }
+      .reports-grid {
+        grid-template-columns: 1fr;
+      }
+      .security-grid {
+        grid-template-columns: 1fr;
+      }
+      .feature-row {
+        grid-template-columns: 1fr;
+        gap: 40px;
+      }
+      .floating-card-left {
+        left: 0;
+        bottom: -15px;
+      }
+      .floating-card-right {
+        right: 0;
+        top: 20px;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .navbar-nav, .navbar-actions {
+        display: none;
+      }
+      .hamburger-btn {
+        display: flex;
+      }
+      .hero-sticky-container {
+        padding: 40px 0 50px;
+      }
+      .hero-title {
+        font-size: 2.15rem;
+      }
+      .hero-subtitle {
+        font-size: 1.05rem;
+      }
+      .floating-card {
+        display: none;
+      }
+      .impact-grid {
+        grid-template-columns: 1fr;
+      }
+      .impact-metric {
+        font-size: 2.4rem;
+      }
+      .cta-banner h2 {
+        font-size: 1.85rem;
+      }
+      .footer-top {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .footer-links {
+        flex-wrap: wrap;
+        gap: 16px;
+      }
+      .tab-switcher {
+        width: 100%;
+      }
+      .tab-btn {
+        flex: 1;
+        justify-content: center;
+        padding: 10px 12px;
+        font-size: 0.88rem;
+      }
+      .curtain-wrapper {
+        border-radius: 24px 24px 0 0;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Scroll Progress Indicator -->
+  <div id="scroll-progress" aria-hidden="true"></div>
+
+  <!-- S1 — Navbar Fijo -->
+  <header class="navbar" id="navbar">
+    <div class="container navbar-inner">
+      <a href="#" class="navbar-brand" aria-label="RenApp Inicio">
+        <img src="../public_landing/logo.webp" alt="RenApp Logo" class="brand-logo" />
+        <span class="brand-name">RenApp</span>
+        <span class="badge-subtle">DPCA Domiciliaria</span>
+      </a>
+
+      <!-- Desktop Nav Links -->
+      <nav aria-label="Navegación principal">
+        <ul class="navbar-nav">
+          <li><a href="#solucion" class="nav-link">Por qué RenApp</a></li>
+          <li><a href="#pacientes" class="nav-link" id="nav-pacientes">Para Pacientes</a></li>
+          <li><a href="#nefrologos" class="nav-link" id="nav-nefrologos">Para Nefrólogos</a></li>
+          <li><a href="#reportes" class="nav-link">Reportes PDF</a></li>
+          <li><a href="#seguridad" class="nav-link">Seguridad</a></li>
+        </ul>
+      </nav>
+
+      <!-- Desktop Actions -->
+      <div class="navbar-actions">
+        <a href="https://github.com/Agustin-Islas/RenApp/releases" target="_blank" rel="noopener noreferrer" class="btn btn-outline" style="min-height: 44px; padding: 8px 16px;">
+          <i class="ph ph-android-logo"></i>
+          Descargar App
+        </a>
+        <a href="https://renapp-5b81e.web.app" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="min-height: 44px; padding: 8px 18px;">
+          Ingresar a la Web
+        </a>
+      </div>
+
+      <!-- Mobile Hamburger Button -->
+      <button class="hamburger-btn" id="hamburger-btn" aria-label="Abrir menú de navegación" aria-expanded="false">
+        <i class="ph ph-list" id="hamburger-icon"></i>
+      </button>
+    </div>
+
+    <!-- Mobile Navigation Drawer -->
+    <div class="mobile-menu" id="mobile-menu">
+      <a href="#solucion" class="nav-link mobile-link">Por qué RenApp</a>
+      <a href="#pacientes" class="nav-link mobile-link" id="mobile-link-pacientes">Para Pacientes</a>
+      <a href="#nefrologos" class="nav-link mobile-link" id="mobile-link-nefrologos">Para Nefrólogos</a>
+      <a href="#reportes" class="nav-link mobile-link">Reportes PDF</a>
+      <a href="#seguridad" class="nav-link mobile-link">Seguridad</a>
+      <div class="navbar-actions-mobile">
+        <a href="https://renapp-5b81e.web.app" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+          Ingresar a la Web
+        </a>
+        <a href="https://github.com/Agustin-Islas/RenApp/releases" target="_blank" rel="noopener noreferrer" class="btn btn-outline">
+          <i class="ph ph-android-logo"></i>
+          Descargar App Android
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==========================================================================
+       S2 — Hero SaaS (Sticky)
+       ========================================================================== -->
+  <section class="hero-sticky-container" id="hero-sticky">
+    <div class="container hero-content" id="hero-inner">
+      
+      <div class="hero-pill">
+        <i class="ph ph-sparkle"></i>
+        <span>Plataforma Digital de Diálisis Peritoneal (DPCA)</span>
+      </div>
+
+      <h1 class="hero-title">
+        El control de tu diálisis peritoneal, <br>
+        <span class="gradient-text">simple, exacto y sin errores.</span>
+      </h1>
+
+      <p class="hero-subtitle">
+        Eliminá las planillas en papel y los cálculos manuales. RenApp automatiza el registro de recambios en segundos y brinda a tu nefrólogo paneles de evolución clínica en tiempo real.
+      </p>
+
+      <div class="hero-ctas">
+        <a href="https://renapp-5b81e.web.app" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+          <i class="ph ph-globe"></i>
+          Acceder a RenApp Web
+        </a>
+        <a href="https://github.com/Agustin-Islas/RenApp/releases" target="_blank" rel="noopener noreferrer" class="btn btn-outline">
+          <i class="ph ph-download-simple"></i>
+          Descargar App para Android
+        </a>
+      </div>
+
+      <div class="hero-microcopy">
+        <i class="ph ph-check" style="color: var(--teal);"></i> 100% gratuita
+        <span style="opacity: 0.3;">•</span>
+        <i class="ph ph-check" style="color: var(--teal);"></i> Sin publicidad
+        <span style="opacity: 0.3;">•</span>
+        <i class="ph ph-check" style="color: var(--teal);"></i> Avalada académicamente (UNS)
+      </div>
+
+      <!-- SaaS Product Showcase -->
+      <div class="hero-showcase">
+        
+        <!-- Floating Card 1: Balance Automático -->
+        <div class="floating-card floating-card-left">
+          <div class="floating-icon icon-uf">
+            <i class="ph ph-check-circle"></i>
+          </div>
+          <div class="floating-info">
+            <h4 class="tabular-nums">−450 ml (UF Efectiva)</h4>
+            <p>Balance neto automático por recambio</p>
+          </div>
+        </div>
+
+        <!-- Floating Card 2: Monitoreo Nefrólogo -->
+        <div class="floating-card floating-card-right">
+          <div class="floating-icon icon-chart">
+            <i class="ph ph-chart-line-up"></i>
+          </div>
+          <div class="floating-info">
+            <h4>Matriz Longitudinal de UF</h4>
+            <p>Evolución semanal y glucosa en tiempo real</p>
+          </div>
+        </div>
+
+        <!-- Browser Mockup Frame -->
+        <div class="showcase-browser modal-trigger" data-caption="Panel Web del Nefrólogo: seguimiento longitudinal de ultrafiltración, balance hídrico y dextrosa.">
+          <div class="showcase-header">
+            <div class="showcase-dots">
+              <span class="showcase-dot dot-red"></span>
+              <span class="showcase-dot dot-yellow"></span>
+              <span class="showcase-dot dot-green"></span>
+            </div>
+            <div class="showcase-tab-title">
+              <i class="ph ph-pulse"></i>
+              RenApp • Panel Clínico de Diálisis Peritoneal
+            </div>
+          </div>
+          <img 
+            src="../public_landing/mockup/doctor_detalles_paciente_completa.webp" 
+            alt="Panel Clínico RenApp Web" 
+            class="showcase-img"
+          />
+        </div>
+
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ==========================================================================
+       TELÓN DE CONTENIDO (Curtain wrapper: sube y cubre el hero al scrollear)
+       ========================================================================== -->
+  <div class="curtain-wrapper" id="curtain">
+    
+    <!-- S3 — Franja de Impacto Clínico -->
+    <section class="impact-section" id="evidencia">
+      <div class="container">
+        
+        <div class="impact-grid">
+          
+          <div class="impact-card animate-in">
+            <div class="impact-metric tabular-nums">−50.6%</div>
+            <div class="impact-label">Tiempo de Carga</div>
+            <div class="impact-desc">1 min 42 s frente a 3 min 28 s en papel para los 4 cambios diarios.</div>
+          </div>
+
+          <div class="impact-card animate-in">
+            <div class="impact-metric tabular-nums">0.0%</div>
+            <div class="impact-label">Errores Aritméticos</div>
+            <div class="impact-desc">Cálculo asistido sin omisiones ni errores de signo (Infusión − Drenaje).</div>
+          </div>
+
+          <div class="impact-card animate-in">
+            <div class="impact-metric tabular-nums">16×</div>
+            <div class="impact-label">Más Rápido en UF Semanal</div>
+            <div class="impact-desc">Consolidación en 7.5 s frente a 2 min de suma manual propensa a fallas.</div>
+          </div>
+
+          <div class="impact-card animate-in">
+            <div class="impact-metric tabular-nums">1 clic</div>
+            <div class="impact-label">Reporte Oficial</div>
+            <div class="impact-desc">Generación de PDF con el formato idéntico al hospitalario para tu consulta.</div>
+          </div>
+
+        </div>
+
+        <div class="impact-footer animate-in">
+          Evaluado empíricamente en el marco de una <strong>Tesis de Grado en Ciencias de la Computación</strong> — Universidad Nacional del Sur (UNS), 2026.
+        </div>
+
+      </div>
+    </section>
+
+    <!-- S4 — Por qué RenApp (Solución vs Papel) -->
+    <section class="solution-section" id="solucion">
+      <div class="container">
+        
+        <div class="section-header animate-in">
+          <div class="badge-subtle" style="margin-bottom: 12px;">El Valor de RenApp</div>
+          <h2>La tranquilidad del paciente, la precisión del nefrólogo</h2>
+          <p>Un sistema diseñado para resolver los tres grandes desafíos del tratamiento peritoneal domiciliario diario.</p>
+        </div>
+
+        <div class="value-grid">
+          
+          <div class="value-card animate-in">
+            <div class="value-icon-box icon-blue-box">
+              <i class="ph ph-calculator"></i>
+            </div>
+            <h3>Cálculo Automático</h3>
+            <p>
+              El paciente solo anota volúmenes de infusión y drenaje. RenApp calcula la ultrafiltración neta instantáneamente, evitando confusiones aritméticas y sobrecarga cognitiva.
+            </p>
+          </div>
+
+          <div class="value-card animate-in">
+            <div class="value-icon-box icon-teal-box">
+              <i class="ph ph-activity"></i>
+            </div>
+            <h3>Seguimiento Continuo</h3>
+            <p>
+              El equipo médico visualiza la evolución de la ultrafiltración y la exposición a glucosa en tiempo real, permitiendo ajustes terapéuticos antes de que aparezcan complicaciones.
+            </p>
+          </div>
+
+          <div class="value-card animate-in">
+            <div class="value-icon-box icon-dark-box">
+              <i class="ph ph-file-pdf"></i>
+            </div>
+            <h3>Reportes Sin Pérdidas</h3>
+            <p>
+              Olvidate de las hojas manchadas o deterioradas. Generá un reporte clínico en PDF listo para imprimir o anexar a la Historia Clínica Hospitalaria.
+            </p>
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+    <!-- S5 — Experiencia Dual -->
+    <section class="dual-section" id="pacientes">
+      <div class="container">
+        
+        <div class="section-header animate-in">
+          <div class="badge-subtle" style="margin-bottom: 12px;">Solución Integral</div>
+          <h2>Una herramienta adaptada a cada rol</h2>
+          <p>Experiencia intuitiva para el paciente en su hogar y herramientas avanzadas de diagnóstico para el médico.</p>
+        </div>
+
+        <!-- Tab Switcher -->
+        <div class="tab-switcher-wrapper animate-in">
+          <div class="tab-switcher" role="tablist">
+            <button class="tab-btn active" id="tab-btn-pacientes" role="tab" aria-selected="true" aria-controls="panel-pacientes">
+              <i class="ph ph-heart"></i>
+              Para Pacientes
+            </button>
+            <button class="tab-btn" id="tab-btn-nefrologos" role="tab" aria-selected="false" aria-controls="panel-nefrologos">
+              <i class="ph ph-stethoscope"></i>
+              Para Nefrólogos
+            </button>
+          </div>
+        </div>
+
+        <!-- Panel Pacientes -->
+        <div class="tab-panel active" id="panel-pacientes" role="tabpanel">
+          <div class="feature-row animate-in">
+            <div class="feature-content">
+              <h3>Registro en 30 segundos, sin errores</h3>
+              <p class="feature-desc">
+                Diseñado para ser utilizado sin esfuerzo 4 veces al día, incluso bajo cansancio o fatiga.
+              </p>
+              <ul class="feature-list">
+                <li>
+                  <i class="ph ph-check-circle"></i>
+                  <div>
+                    <strong>Selectores cromáticos de glucosa:</strong>
+                    Elegí la concentración de la bolsa con un toque según el código de color internacional:
+                    <div class="dex-pills">
+                      <span class="dex-pill chip-dex-15">1.5% Amarilla</span>
+                      <span class="dex-pill chip-dex-23">2.3% Verde</span>
+                      <span class="dex-pill chip-dex-425">4.25% Roja</span>
+                    </div>
+                  </div>
+                </li>
+                <li>
+                  <i class="ph ph-check-circle"></i>
+                  <div>
+                    <strong>Jornada Clínica inteligente:</strong>
+                    Si realizás un recambio a las 00:30 hs o 02:00 hs, la app lo computa automáticamente en el día correcto (corte a las 05:00 AM).
+                  </div>
+                </li>
+                <li>
+                  <i class="ph ph-check-circle"></i>
+                  <div>
+                    <strong>Balance diario a la vista:</strong>
+                    Sabé exactamente tu ultrafiltración acumulada antes del próximo recambio.
+                  </div>
+                </li>
+              </ul>
+            </div>
+
+            <div class="mockup-mobile-container">
+              <img 
+                src="../public_landing/mockup/patient_hoy_principal.webp" 
+                alt="Pantalla de inicio del paciente" 
+                class="mockup-frame mockup-mobile-img modal-trigger"
+                data-caption="Pantalla principal del paciente: resumen de jornada clínica, balance diario y estado de recambios."
+              />
+              <img 
+                src="../public_landing/mockup/patient_hoy_nuevo_cambio.webp" 
+                alt="Formulario de nuevo recambio" 
+                class="mockup-frame mockup-mobile-img modal-trigger"
+                data-caption="Formulario de carga asistida con código de colores y cálculo inmediato de balance."
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel Nefrólogos -->
+        <div class="tab-panel" id="panel-nefrologos" role="tabpanel">
+          <div class="feature-row animate-in">
+            <div class="feature-content">
+              <div id="nefrologos" style="position: relative; top: -100px;"></div>
+              <h3>Visibilidad longitudinal para cuidar la membrana</h3>
+              <p class="feature-desc">
+                Monitoreo continuo de ultrafiltración y exposición osmótica para optimizar prescripciones y preservar la función peritoneal a largo plazo.
+              </p>
+              <ul class="feature-list">
+                <li>
+                  <i class="ph ph-check-circle"></i>
+                  <div>
+                    <strong>Matriz semanal semántica:</strong>
+                    Diferenciación inmediata entre días con ultrafiltración neta positiva y retención de volumen.
+                  </div>
+                </li>
+                <li>
+                  <i class="ph ph-check-circle"></i>
+                  <div>
+                    <strong>Curva de carga de glucosa:</strong>
+                    Evaluación de la eficiencia osmótica (ml drenados por bolsa utilizada) para prevenir sobreexposición peritoneal.
+                  </div>
+                </li>
+                <li>
+                  <i class="ph ph-check-circle"></i>
+                  <div>
+                    <strong>Triaje de observaciones:</strong>
+                    Detección rápida de términos clínicos de alerta (líquido turbio, dolor o fibrina) anotados por el paciente.
+                  </div>
+                </li>
+                <li>
+                  <i class="ph ph-check-circle"></i>
+                  <div>
+                    <strong>Vinculación médica transparente:</strong>
+                    El paciente autoriza voluntariamente el acceso a sus registros, con auditoría total de consultas.
+                  </div>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <div class="mockup-frame modal-trigger" data-caption="Panel Web para Nefrólogos con análisis de balances, dextrosa y triaje.">
+                <img 
+                  src="../public_landing/mockup/doctor_detalles_paciente_completa.webp" 
+                  alt="Detalles de paciente en panel de nefrólogo" 
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- S6 — Reportes Oficiales en PDF -->
+    <section class="reports-section" id="reportes">
+      <div class="container">
+        <div class="reports-grid">
+          
+          <div class="reports-content animate-in">
+            <div class="badge-subtle" style="margin-bottom: 12px;">Estandarización Médica</div>
+            <h2>El reporte que tu centro de diálisis ya conoce</h2>
+            <p class="reports-intro">
+              RenApp genera reportes oficiales en PDF listos para imprimir o enviar, diseñados exactamente con la estructura de las planillas hospitalarias.
+            </p>
+
+            <div class="report-types">
+              <div class="report-type-card">
+                <i class="ph ph-calendar"></i>
+                <div>
+                  <h4>Formato Mes Calendario (28 a 31 días)</h4>
+                  <p>Idéntico a la planilla física tradicional. Ideal para control de insumos, auditorías y archivo de enfermería.</p>
+                </div>
+              </div>
+
+              <div class="report-type-card">
+                <i class="ph ph-chart-line-up"></i>
+                <div>
+                  <h4>Formato Cuatrisemanal (28 días continuos)</h4>
+                  <p>Estructurado en bloques de 7 días con subtotales semanales comparables para evaluación de adecuación dialítica (Kt/V).</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="report-visual animate-in">
+            <img 
+              src="../public_landing/mockup/reporte_mensual.webp" 
+              alt="Reporte mensual en PDF" 
+              class="report-preview-img modal-trigger"
+              data-caption="Reporte clínico mensual consolidado en PDF con subtotales semanales y espacio para firma médica."
+            />
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- S7 — Seguridad y Confidencialidad -->
+    <section class="security-section" id="seguridad">
+      <div class="container">
+        
+        <div class="section-header animate-in">
+          <div class="badge-subtle" style="background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.2); color: #94A3B8; margin-bottom: 12px;">
+            Confidencialidad Médica
+          </div>
+          <h2>Tus datos clínicos, siempre protegidos</h2>
+          <p>Privacidad, resguardo y respaldo bajo los más altos estándares legales de la salud.</p>
+        </div>
+
+        <div class="security-grid">
+          
+          <div class="security-card animate-in">
+            <div class="security-icon">
+              <i class="ph ph-scales"></i>
+            </div>
+            <h3>Marco Legal Argentino</h3>
+            <p>
+              Cumple integralmente con la Ley 25.326 de Protección de Datos Personales y la Ley 26.529 de Derechos del Paciente e Historia Clínica.
+            </p>
+          </div>
+
+          <div class="security-card animate-in">
+            <div class="security-icon">
+              <i class="ph ph-fingerprint"></i>
+            </div>
+            <h3>Control Total del Paciente</h3>
+            <p>
+              Tu médico solo puede acceder a tus registros si vos aceptás su invitación formal. Podés revocar o pausar el acceso en cualquier momento.
+            </p>
+          </div>
+
+          <div class="security-card animate-in">
+            <div class="security-icon">
+              <i class="ph ph-shield-check"></i>
+            </div>
+            <h3>Resguardo y Privacidad Total</h3>
+            <p>
+              Comunicaciones cifradas de extremo a extremo, respaldos automáticos continuos y protección permanente contra pérdidas de información.
+            </p>
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+    <!-- S8 — Preguntas Frecuentes (FAQ) -->
+    <section class="faq-section">
+      <div class="container">
+        
+        <div class="section-header animate-in">
+          <div class="badge-subtle" style="margin-bottom: 12px;">Dudas Habituales</div>
+          <h2>Preguntas Frecuentes</h2>
+          <p>Respuestas claras sobre el uso diario, la privacidad y el alcance de RenApp.</p>
+        </div>
+
+        <div class="faq-container">
+          
+          <div class="faq-item animate-in">
+            <button class="faq-question" aria-expanded="false">
+              <span>¿RenApp tiene algún costo o requiere suscripción?</span>
+              <i class="ph ph-caret-down faq-icon"></i>
+            </button>
+            <div class="faq-answer">
+              <p>No. RenApp es 100% gratuita, sin publicidad y de acceso libre. Nació como un proyecto asistencial y de investigación de la Universidad Nacional del Sur (UNS).</p>
+            </div>
+          </div>
+
+          <div class="faq-item animate-in">
+            <button class="faq-question" aria-expanded="false">
+              <span>¿Qué ocurre si realizo un recambio durante la madrugada?</span>
+              <i class="ph ph-caret-down faq-icon"></i>
+            </button>
+            <div class="faq-answer">
+              <p>RenApp utiliza el concepto de <strong>Jornada Clínica</strong> con corte a las 05:00 AM. Un recambio registrado a las 00:30 hs se computa en el día que comenzó, evitando mezclar balances entre días calendarios.</p>
+            </div>
+          </div>
+
+          <div class="faq-item animate-in">
+            <button class="faq-question" aria-expanded="false">
+              <span>¿Cómo comparto la información si mi centro médico usa planillas en papel?</span>
+              <i class="ph ph-caret-down faq-icon"></i>
+            </button>
+            <div class="faq-answer">
+              <p>Con un solo toque podés descargar el reporte mensual en PDF. Su diseño es idéntico a las planillas oficiales hospitalarias, listo para imprimir o enviar por WhatsApp o correo.</p>
+            </div>
+          </div>
+
+          <div class="faq-item animate-in">
+            <button class="faq-question" aria-expanded="false">
+              <span>¿RenApp reemplaza el contacto de emergencia con mi médico?</span>
+              <i class="ph ph-caret-down faq-icon"></i>
+            </button>
+            <div class="faq-answer">
+              <p><strong>No.</strong> RenApp es una herramienta de registro e información. Ante signos de alarma como líquido peritoneal turbio, dolor abdominal o fiebre, debés comunicarte de inmediato con tu centro de diálisis o acudir a la guardia.</p>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+    <!-- S9 — CTA Final -->
+    <section class="cta-banner">
+      <div class="container">
+        <div class="cta-banner-content animate-in">
+          <img src="../public_landing/logo.webp" alt="RenApp Logo" class="cta-logo" />
+          <h2>Comenzá hoy a gestionar tu diálisis con tranquilidad</h2>
+          <p>Disponible como plataforma web y app para dispositivos Android. Gratuita y de acceso inmediato.</p>
+          
+          <div class="cta-buttons">
+            <a href="https://renapp-5b81e.web.app" target="_blank" rel="noopener noreferrer" class="btn btn-teal">
+              <i class="ph ph-globe"></i>
+              Abrir RenApp Web
+            </a>
+            <a href="https://github.com/Agustin-Islas/RenApp/releases" target="_blank" rel="noopener noreferrer" class="btn btn-outline-white">
+              <i class="ph ph-android-logo"></i>
+              Descargar App Android
+            </a>
+          </div>
+
+          <a href="mailto:renapp.soporte@gmail.com" class="cta-mail-link">
+            <i class="ph ph-envelope-simple"></i> renapp.soporte@gmail.com
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="main-footer">
+      <div class="container">
+        <div class="footer-top">
+          <div class="footer-brand">
+            <img src="../public_landing/logo.webp" alt="RenApp" class="footer-logo" />
+            <span class="footer-brand-name">RenApp</span>
+          </div>
+
+          <ul class="footer-links">
+            <li>
+              <a href="https://www.linkedin.com/in/agustin-islas-" target="_blank" rel="noopener noreferrer" class="footer-link">
+                <i class="ph ph-linkedin-logo"></i> LinkedIn
+              </a>
+            </li>
+            <li>
+              <a href="https://wa.me/54922844530" target="_blank" rel="noopener noreferrer" class="footer-link">
+                <i class="ph ph-whatsapp-logo"></i> WhatsApp
+              </a>
+            </li>
+            <li>
+              <a href="mailto:renapp.soporte@gmail.com" class="footer-link">
+                <i class="ph ph-envelope"></i> Soporte
+              </a>
+            </li>
+          </ul>
+        </div>
+
+        <div class="footer-copyright">
+          © 2026 RenApp. Todos los derechos reservados.
+        </div>
+
+        <div class="medical-disclaimer">
+          <strong>Aviso Clínico:</strong> RenApp es un sistema de información y soporte al registro domiciliario de Diálisis Peritoneal Continua Ambulatoria (DPCA) desarrollado con fines asistenciales y académicos. No constituye un dispositivo médico certificado ni reemplaza el juicio clínico profesional. Ante signos de alarma como líquido peritoneal turbio, dolor abdominal o fiebre, el paciente debe comunicarse de inmediato con su centro de nefrología o guardia médica.
+        </div>
+      </div>
+    </footer>
+
+  </div> <!-- Fin .curtain-wrapper -->
+
+  <!-- Scroll to Top Button -->
+  <button id="scroll-top" aria-label="Volver arriba">
+    <i class="ph ph-arrow-up"></i>
+  </button>
+
+  <!-- Image Modal Dialog -->
+  <div class="image-modal-overlay" id="image-modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="image-modal-box">
+      <button class="modal-close-btn" id="modal-close-btn" aria-label="Cerrar vista ampliada">
+        <i class="ph ph-x"></i>
+      </button>
+      <div class="modal-img-wrapper">
+        <img src="" alt="" id="modal-image" />
+      </div>
+      <div class="modal-caption" id="modal-caption"></div>
+    </div>
+  </div>
+
+  <!-- JavaScript Interactivo -->
+  <script>
+    (function () {
+      const scrollProgressBar = document.getElementById('scroll-progress');
+      const navbar = document.getElementById('navbar');
+      const scrollTopBtn = document.getElementById('scroll-top');
+      const heroInner = document.getElementById('hero-inner');
+
+      // 1. Scroll Events (Progress Bar + Navbar blur + Parallax Hero + Scroll-to-top)
+      window.addEventListener('scroll', function () {
+        const winScroll = document.documentElement.scrollTop || document.body.scrollTop;
+        const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        const scrolledRatio = height > 0 ? winScroll / height : 0;
+        
+        if (scrollProgressBar) {
+          scrollProgressBar.style.transform = 'scaleX(' + scrolledRatio + ')';
+        }
+
+        if (navbar) {
+          if (winScroll > 20) {
+            navbar.classList.add('scrolled');
+          } else {
+            navbar.classList.remove('scrolled');
+          }
+        }
+
+        if (scrollTopBtn) {
+          if (winScroll > 400) {
+            scrollTopBtn.classList.add('visible');
+          } else {
+            scrollTopBtn.classList.remove('visible');
+          }
+        }
+
+        // Parallax sutil y escala suave en el Hero a medida que el telón lo cubre
+        if (heroInner && window.innerWidth > 768) {
+          const maxScroll = 600;
+          if (winScroll <= maxScroll) {
+            const factor = winScroll / maxScroll;
+            heroInner.style.transform = 'scale(' + (1 - factor * 0.05) + ') translateY(' + (winScroll * 0.15) + 'px)';
+            heroInner.style.opacity = (1 - factor * 0.45).toString();
+          }
+        }
+      }, { passive: true });
+
+      // Botón volver arriba
+      if (scrollTopBtn) {
+        scrollTopBtn.addEventListener('click', function () {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      }
+
+      // 2. Mobile Menu Toggle
+      const hamburgerBtn = document.getElementById('hamburger-btn');
+      const hamburgerIcon = document.getElementById('hamburger-icon');
+      const mobileMenu = document.getElementById('mobile-menu');
+
+      if (hamburgerBtn && mobileMenu) {
+        hamburgerBtn.addEventListener('click', function () {
+          const isActive = mobileMenu.classList.toggle('active');
+          hamburgerBtn.setAttribute('aria-expanded', isActive ? 'true' : 'false');
+          if (hamburgerIcon) {
+            hamburgerIcon.className = isActive ? 'ph ph-x' : 'ph ph-list';
+          }
+        });
+
+        const mobileLinks = mobileMenu.querySelectorAll('.mobile-link');
+        mobileLinks.forEach(function (link) {
+          link.addEventListener('click', function () {
+            mobileMenu.classList.remove('active');
+            hamburgerBtn.setAttribute('aria-expanded', 'false');
+            if (hamburgerIcon) {
+              hamburgerIcon.className = 'ph ph-list';
+            }
+          });
+        });
+      }
+
+      // 3. Tab Switcher (Pacientes vs Nefrólogos)
+      const tabBtnPacientes = document.getElementById('tab-btn-pacientes');
+      const tabBtnNefrologos = document.getElementById('tab-btn-nefrologos');
+      const panelPacientes = document.getElementById('panel-pacientes');
+      const panelNefrologos = document.getElementById('panel-nefrologos');
+
+      function switchTab(target) {
+        if (target === 'nefrologos') {
+          if (tabBtnNefrologos && tabBtnPacientes && panelNefrologos && panelPacientes) {
+            tabBtnNefrologos.classList.add('active');
+            tabBtnNefrologos.setAttribute('aria-selected', 'true');
+            tabBtnPacientes.classList.remove('active');
+            tabBtnPacientes.setAttribute('aria-selected', 'false');
+            panelNefrologos.classList.add('active');
+            panelPacientes.classList.remove('active');
+          }
+        } else {
+          if (tabBtnPacientes && tabBtnNefrologos && panelPacientes && panelNefrologos) {
+            tabBtnPacientes.classList.add('active');
+            tabBtnPacientes.setAttribute('aria-selected', 'true');
+            tabBtnNefrologos.classList.remove('active');
+            tabBtnNefrologos.setAttribute('aria-selected', 'false');
+            panelPacientes.classList.add('active');
+            panelNefrologos.classList.remove('active');
+          }
+        }
+      }
+
+      if (tabBtnPacientes && tabBtnNefrologos) {
+        tabBtnPacientes.addEventListener('click', function () {
+          switchTab('pacientes');
+        });
+
+        tabBtnNefrologos.addEventListener('click', function () {
+          switchTab('nefrologos');
+        });
+      }
+
+      // Enlaces de nav que activan pestañas
+      const navNefrologos = document.getElementById('nav-nefrologos');
+      const mobileNavNefrologos = document.getElementById('mobile-link-nefrologos');
+      if (navNefrologos) {
+        navNefrologos.addEventListener('click', function () { switchTab('nefrologos'); });
+      }
+      if (mobileNavNefrologos) {
+        mobileNavNefrologos.addEventListener('click', function () { switchTab('nefrologos'); });
+      }
+
+      const navPacientes = document.getElementById('nav-pacientes');
+      const mobileNavPacientes = document.getElementById('mobile-link-pacientes');
+      if (navPacientes) {
+        navPacientes.addEventListener('click', function () { switchTab('pacientes'); });
+      }
+      if (mobileNavPacientes) {
+        mobileNavPacientes.addEventListener('click', function () { switchTab('pacientes'); });
+      }
+
+      // 4. FAQ Accordion (Solo una abierta a la vez)
+      const faqItems = document.querySelectorAll('.faq-item');
+      faqItems.forEach(function (item) {
+        const questionBtn = item.querySelector('.faq-question');
+        if (questionBtn) {
+          questionBtn.addEventListener('click', function () {
+            const isCurrentlyActive = item.classList.contains('active');
+            faqItems.forEach(function (otherItem) {
+              otherItem.classList.remove('active');
+              const btn = otherItem.querySelector('.faq-question');
+              if (btn) btn.setAttribute('aria-expanded', 'false');
+            });
+            if (!isCurrentlyActive) {
+              item.classList.add('active');
+              questionBtn.setAttribute('aria-expanded', 'true');
+            }
+          });
+        }
+      });
+
+      // 5. Image Modal
+      const modal = document.getElementById('image-modal');
+      const modalImg = document.getElementById('modal-image');
+      const modalCaption = document.getElementById('modal-caption');
+      const modalCloseBtn = document.getElementById('modal-close-btn');
+      const triggers = document.querySelectorAll('.modal-trigger');
+
+      function openModal(imgSrc, captionText) {
+        if (!modal || !modalImg) return;
+        modalImg.src = imgSrc;
+        modalImg.alt = captionText || 'Vista previa clínica';
+        if (modalCaption) modalCaption.textContent = captionText || '';
+        modal.classList.add('active');
+        modal.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeModal() {
+        if (!modal) return;
+        modal.classList.remove('active');
+        modal.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+      }
+
+      triggers.forEach(function (trigger) {
+        trigger.addEventListener('click', function () {
+          let src = '';
+          if (trigger.tagName === 'IMG') {
+            src = trigger.getAttribute('src');
+          } else {
+            const innerImg = trigger.querySelector('img');
+            if (innerImg) src = innerImg.getAttribute('src');
+          }
+          const caption = trigger.getAttribute('data-caption') || (trigger.querySelector('img') ? trigger.querySelector('img').alt : '');
+          if (src) openModal(src, caption);
+        });
+      });
+
+      if (modalCloseBtn) modalCloseBtn.addEventListener('click', closeModal);
+      if (modal) {
+        modal.addEventListener('click', function (e) {
+          if (e.target === modal) closeModal();
+        });
+      }
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && modal && modal.classList.contains('active')) closeModal();
+      });
+
+      // 6. IntersectionObserver para fade-in suave de secciones
+      if ('IntersectionObserver' in window) {
+        const observer = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('visible');
+              observer.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+
+        document.querySelectorAll('.animate-in').forEach(function (el) {
+          observer.observe(el);
+        });
+      } else {
+        document.querySelectorAll('.animate-in').forEach(function (el) {
+          el.classList.add('visible');
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

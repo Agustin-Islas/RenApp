@@ -4,7 +4,9 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:share_plus/share_plus.dart';
 import 'package:universal_html/html.dart' as html;
+import 'package:frontend_dialysis_record/core/utils/concentration_formatter.dart';
 import 'package:frontend_dialysis_record/features/auth/models/me_response.dart';
+import 'package:frontend_dialysis_record/features/reports/pdf_fluid_summary_row.dart';
 import 'package:frontend_dialysis_record/features/sessions/models/monthly_ultrafiltration_summary.dart';
 import 'package:frontend_dialysis_record/features/sessions/models/session_dto.dart';
 
@@ -152,94 +154,13 @@ class MonthlyDialysisPdfService {
   }
 
   pw.Widget _summary(MonthlyUltrafiltrationSummary summary) {
-    pw.Widget item(
-      String label,
-      String subtitle,
-      String value, {
-      PdfColor? valueColor,
-    }) {
-      return pw.Expanded(
-        child: pw.Container(
-          padding: const pw.EdgeInsets.symmetric(horizontal: 5, vertical: 5),
-          decoration: pw.BoxDecoration(
-            border: pw.Border.all(color: PdfColors.grey400, width: 0.5),
-          ),
-          child: pw.Column(
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
-            children: [
-              pw.Text(
-                label,
-                style: pw.TextStyle(
-                  fontSize: 7.5,
-                  fontWeight: pw.FontWeight.bold,
-                  color: PdfColors.grey800,
-                ),
-              ),
-              if (subtitle.isNotEmpty) ...[
-                pw.SizedBox(height: 1),
-                pw.Text(
-                  subtitle,
-                  style: const pw.TextStyle(
-                    fontSize: 5.5,
-                    color: PdfColors.grey600,
-                  ),
-                ),
-              ],
-              pw.SizedBox(height: 2),
-              pw.Text(
-                value,
-                style: pw.TextStyle(
-                  fontSize: 9,
-                  fontWeight: pw.FontWeight.bold,
-                  color: valueColor ?? PdfColors.black,
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    final weekWidgets = summary.weeklyItems.map((wItem) {
-      String displayVal;
-      PdfColor? color;
-
-      switch (wItem.status) {
-        case WeeklyFluidStatus.ultrafiltration:
-          displayVal = 'UF: ${wItem.formattedValue}';
-          color = PdfColor.fromHex('#2E7D32');
-          break;
-        case WeeklyFluidStatus.retention:
-          displayVal = 'Retención: ${wItem.formattedValue}';
-          color = PdfColor.fromHex('#C0392B');
-          break;
-        case WeeklyFluidStatus.neutral:
-          displayVal = 'Neutro: 0 ml/día';
-          color = PdfColors.black;
-          break;
-        case WeeklyFluidStatus.noData:
-          displayVal = '--';
-          color = PdfColors.grey600;
-          break;
-      }
-
-      return item(
-        'Semana ${wItem.weekNumber}',
-        wItem.dateRangeLabel,
-        displayVal,
-        valueColor: color,
-      );
-    }).toList();
-
-    return pw.Row(
-      children: [
-        item(
-          'Cambios diarios',
-          'Promedio mes',
-          _formatAvg(summary.totalChanges, summary.elapsedDays),
-        ),
-        ...weekWidgets,
-      ],
+    return buildPdfFluidSummaryRow(
+      changesSubtitle: 'Promedio mes',
+      changesAverageText: _formatAvg(summary.totalChanges, summary.elapsedDays),
+      periodLabel: 'UF mensual',
+      periodSubtitle: 'Promedio diario',
+      periodItem: summary.monthlyItem,
+      weeklyItems: summary.weeklyItems,
     );
   }
 
@@ -463,9 +384,7 @@ class MonthlyDialysisPdfService {
 
   String _formatConcentration(double? value) {
     if (value == null) return '';
-    return value % 1 == 0
-        ? value.toInt().toString()
-        : value.toStringAsFixed(1).replaceAll('.', ',');
+    return formatConcentrationValue(value);
   }
 
   String _signed(int? value) {

@@ -26,10 +26,19 @@ public class DataMigrationRunner implements CommandLineRunner {
                 log.info("Actualizadas {} sesiones con concentración 2.4 a 2.3", sessionsUpdated);
             }
 
+            int redSessionsUpdated = jdbcTemplate.update("UPDATE session SET concentration = 4.25 WHERE concentration = 3.8 OR concentration = 3.80");
+            if (redSessionsUpdated > 0) {
+                log.info("Actualizadas {} sesiones con concentración 3.8 a 4.25", redSessionsUpdated);
+            }
+
             try {
                 int customConcUpdated = jdbcTemplate.update("UPDATE patient_custom_concentration SET concentration = 2.3 WHERE concentration = 2.4 OR concentration = 2.40");
                 if (customConcUpdated > 0) {
                     log.info("Actualizadas {} concentraciones personalizadas de 2.4 a 2.3", customConcUpdated);
+                }
+                int redCustomConcDeleted = jdbcTemplate.update("DELETE FROM patient_custom_concentration WHERE concentration = 3.8 OR concentration = 3.80 OR concentration = 4.25");
+                if (redCustomConcDeleted > 0) {
+                    log.info("Eliminadas {} concentraciones personalizadas redundantes (3.8 / 4.25 ahora fija)", redCustomConcDeleted);
                 }
             } catch (Exception e) {
                 log.debug("Tabla patient_custom_concentration no requiere actualización o no existe: {}", e.getMessage());
