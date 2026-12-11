@@ -147,7 +147,11 @@ class _PatientRegisterScreenState extends ConsumerState<PatientRegisterScreen> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 520),
               child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.xl),
+                padding: EdgeInsets.all(
+                  MediaQuery.sizeOf(context).width < 480
+                      ? AppSpacing.md
+                      : AppSpacing.xl,
+                ),
                 child: Card(
                   elevation: 0,
                   color: scheme.surface,
@@ -158,7 +162,11 @@ class _PatientRegisterScreenState extends ConsumerState<PatientRegisterScreen> {
                     ),
                   ),
                   child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.xxl),
+                    padding: EdgeInsets.all(
+                      MediaQuery.sizeOf(context).width < 480
+                          ? AppSpacing.lg
+                          : AppSpacing.xxl,
+                    ),
                     child: Form(
                       key: _formKey,
                       autovalidateMode: AutovalidateMode.onUserInteraction,

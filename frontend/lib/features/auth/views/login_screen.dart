@@ -87,6 +87,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final isCompact = MediaQuery.sizeOf(context).width < 480;
 
     return Scaffold(
       backgroundColor: scheme.surfaceContainerLowest,
@@ -96,7 +97,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 460),
               child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.xl),
+                padding: EdgeInsets.symmetric(
+                  horizontal: isCompact ? AppSpacing.lg : AppSpacing.xl,
+                  vertical: AppSpacing.lg,
+                ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -120,21 +124,26 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             borderRadius: BorderRadius.circular(22),
                             child: Image.asset(
                               'assets/images/new_icon_renapp_squared.jpg',
-                              height: 80, // Aumentado para mayor presencia
-                              width: 80,
+                              height: isCompact ? 68 : 80,
+                              width: isCompact ? 68 : 80,
                               fit: BoxFit.cover,
                             ),
                           ),
                         ),
-                        const SizedBox(width: AppSpacing.lg),
-                        Text(
-                          'RenApp',
-                          style: Theme.of(context).textTheme.displayMedium?.copyWith(
-                                fontWeight: FontWeight.w900,
-                                color: const Color(0xFF0F3057),
-                                letterSpacing: -1.2,
-                                height: 1.0,
-                              ),
+                        SizedBox(width: isCompact ? AppSpacing.md : AppSpacing.lg),
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              'RenApp',
+                              style: Theme.of(context).textTheme.displayMedium?.copyWith(
+                                    fontWeight: FontWeight.w900,
+                                    color: const Color(0xFF0F3057),
+                                    letterSpacing: -1.2,
+                                    height: 1.0,
+                                  ),
+                            ),
+                          ),
                         ),
                       ],
                     )
@@ -146,7 +155,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           duration: AppAnimations.slow,
                           curve: Curves.easeOutCubic,
                         ),
-                    const SizedBox(height: AppSpacing.xxl),
+                    SizedBox(height: isCompact ? AppSpacing.xl : AppSpacing.xxl),
 
                     // ── Tarjeta de Login ──
                     Card(
@@ -159,7 +168,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ),
                       ),
                       child: Padding(
-                        padding: const EdgeInsets.all(AppSpacing.xxl),
+                        padding: EdgeInsets.all(isCompact ? AppSpacing.lg : AppSpacing.xxl),
                         child: AutofillGroup(
                           child: Form(
                             key: _formKey,
@@ -271,12 +280,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               ),
                             ),
                           ),
-                          const SizedBox(height: AppSpacing.xl),
+                          const SizedBox(height: AppSpacing.lg),
 
                           // ── Register buttons ──
-                          const SizedBox(height: AppSpacing.xl),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
+                          Wrap(
+                            alignment: WrapAlignment.center,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: AppSpacing.xs,
+                            runSpacing: AppSpacing.xs,
                             children: [
                               Text(
                                 '¿No tienes cuenta?',
@@ -284,7 +295,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                       color: scheme.onSurfaceVariant,
                                     ),
                               ),
-                              const SizedBox(width: AppSpacing.xs),
                               TextButton(
                                 onPressed: _isLoading
                                     ? null
@@ -314,7 +324,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 child: const Text('Profesional'),
                               ),
                             ],
-                          ), // closes Row
+                          ), // closes Wrap
                         ],
                       ), // closes Column
                     ), // closes Form
