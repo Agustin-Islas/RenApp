@@ -584,7 +584,8 @@ class _PatientDetailForDoctorScreenState
                               month: _selectedMonth,
                             );
                             ref.invalidate(nextMonthCarryoverSessionsProvider(monthParams));
-                            await ref.refresh(monthSessionsProvider(monthParams).future);
+                            ref.invalidate(monthSessionsProvider(monthParams));
+                            await ref.read(monthSessionsProvider(monthParams).future);
                           },
                           child: ScrollablePositionedList.builder(
                             physics: const AlwaysScrollableScrollPhysics(),

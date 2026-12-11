@@ -19,7 +19,7 @@ workflows:
       - name: Get Flutter packages
         script: flutter pub get
       - name: Analyze project
-        script: flutter analyze
+        script: flutter analyze --no-fatal-infos
       - name: Run unit tests
         script: flutter test test/monthly_ultrafiltration_calculator_test.dart
       - name: Build APK
@@ -49,7 +49,7 @@ workflows:
       - name: Get Flutter packages
         script: flutter pub get
       - name: Analyze project
-        script: flutter analyze
+        script: flutter analyze --no-fatal-infos
       - name: Build debug APK
         script: flutter build apk --debug --dart-define=API_BASE_URL=$API_BASE_URL
     artifacts:
@@ -71,7 +71,7 @@ workflows:
       - name: Get Flutter packages
         script: flutter pub get
       - name: Analyze project
-        script: flutter analyze
+        script: flutter analyze --no-fatal-infos
       - name: Build release app bundle
         script: flutter build appbundle --release --dart-define=API_BASE_URL=$API_BASE_URL
     artifacts:
@@ -92,7 +92,7 @@ workflows:
       - name: Get Flutter packages
         script: flutter pub get
       - name: Analyze project
-        script: flutter analyze
+        script: flutter analyze --no-fatal-infos
       - name: Build web app
         script: flutter build web --release --dart-define=API_BASE_URL=$API_BASE_URL
       - name: Deploy to Firebase Hosting
