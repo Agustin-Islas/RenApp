@@ -31,7 +31,5 @@ public interface DoctorService {
 
     @Nullable List<PatientDto> getMyPatients(UUID userAccountId);
 
-    @Nullable PatientDto addPatientToMyDoctor(UUID userAccountId, UUID patientId);
-
     void removePatientFromMyDoctor(UUID userAccountId, UUID patientId);
 }

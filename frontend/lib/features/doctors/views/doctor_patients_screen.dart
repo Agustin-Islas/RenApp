@@ -88,8 +88,11 @@ class _DoctorPatientsScreenState extends ConsumerState<DoctorPatientsScreen> {
           return Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 1040),
-              child: ListView(
-                padding: const EdgeInsets.all(AppSpacing.lg),
+              child: RefreshIndicator(
+                onRefresh: () => ref.refresh(doctorPatientsProvider.future),
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.all(AppSpacing.lg),
                 children: [
                   Row(
                     children: [
@@ -171,6 +174,7 @@ class _DoctorPatientsScreenState extends ConsumerState<DoctorPatientsScreen> {
                       },
                     ),
                 ],
+              ),
               ),
             ),
           );

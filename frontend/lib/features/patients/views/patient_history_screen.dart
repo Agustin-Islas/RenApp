@@ -8,10 +8,11 @@ import 'package:frontend_dialysis_record/core/providers/providers.dart';
 import 'package:frontend_dialysis_record/core/widgets/widgets.dart';
 import 'package:frontend_dialysis_record/features/auth/providers/auth_providers.dart';
 import 'package:frontend_dialysis_record/features/patients/views/widgets/session_expansion_card.dart';
-import 'package:frontend_dialysis_record/features/reports/four_weeks_dialysis_pdf_service.dart';
+import 'package:frontend_dialysis_record/features/reports/custom_range_dialysis_pdf_service.dart';
 import 'package:frontend_dialysis_record/features/reports/monthly_dialysis_pdf_service.dart';
 import 'package:frontend_dialysis_record/features/reports/pdf_export_service.dart';
-import 'package:frontend_dialysis_record/features/sessions/models/four_weeks_ultrafiltration_summary.dart';
+import 'package:frontend_dialysis_record/features/reports/widgets/report_date_range_sheet.dart';
+import 'package:frontend_dialysis_record/features/sessions/models/custom_range_ultrafiltration_summary.dart';
 import 'package:frontend_dialysis_record/features/sessions/models/monthly_ultrafiltration_summary.dart';
 import 'package:frontend_dialysis_record/features/sessions/models/session_dto.dart';
 import 'package:frontend_dialysis_record/features/sessions/models/session_summary.dart';
@@ -33,8 +34,8 @@ class _PatientHistoryScreenState extends ConsumerState<PatientHistoryScreen> {
   final DateFormat _monthFormat = DateFormat('MMMM yyyy', 'es');
   final DateFormat _dayLabelFormat = DateFormat('EEEE dd/MM', 'es');
   final MonthlyDialysisPdfService _pdfService = MonthlyDialysisPdfService();
-  final FourWeeksDialysisPdfService _fourWeeksPdfService =
-      FourWeeksDialysisPdfService();
+  final CustomRangeDialysisPdfService _customRangePdfService =
+      CustomRangeDialysisPdfService();
   bool _generatingPdf = false;
 
   @override
@@ -126,31 +127,33 @@ class _PatientHistoryScreenState extends ConsumerState<PatientHistoryScreen> {
     }
   }
 
-  Future<void> _generate4WeeksPdf() async {
+  Future<void> _generateCustomRangePdf() async {
+    final range = await showReportDateRangeSheet(context);
+    if (range == null || !mounted) return;
+
     setState(() => _generatingPdf = true);
     try {
       final me = ref.read(authStateProvider).valueOrNull;
       final patientId = me?.id;
       if (patientId == null) return;
 
-      final endDate = DateTime.now();
-      final startDate = endDate.subtract(const Duration(days: 27));
-
       final patientCtrl = ref.read(patientControllerProvider);
       final sessions = await patientCtrl.getSessionsByDateRange(
         patientId: patientId,
-        startDate: startDate,
-        endDate: endDate,
+        startDate: range.start,
+        endDate: range.end,
       );
 
-      final summary = FourWeeksUltrafiltrationCalculator.calculate(
-        endDate: endDate,
+      final summary = CustomRangeUltrafiltrationCalculator.calculate(
+        startDate: range.start,
+        endDate: range.end,
         sessions: sessions,
       );
 
-      final bytes = await _fourWeeksPdfService.build4WeeksReport(
+      final bytes = await _customRangePdfService.buildCustomRangeReport(
         patient: me!,
-        endDate: endDate,
+        startDate: range.start,
+        endDate: range.end,
         sessions: sessions,
         summary: summary,
       );
@@ -158,7 +161,7 @@ class _PatientHistoryScreenState extends ConsumerState<PatientHistoryScreen> {
       final DateFormat dayMonth = DateFormat('dd_MM');
       final DateFormat dayMonthYear = DateFormat('dd_MM_yyyy');
       final fileName =
-          'reporte_${dayMonth.format(startDate)}_${dayMonthYear.format(endDate)}.pdf';
+          'reporte_${dayMonth.format(range.start)}_${dayMonthYear.format(range.end)}.pdf';
 
       if (mounted) {
         PdfExportService.viewOrDownloadPdf(
@@ -172,7 +175,7 @@ class _PatientHistoryScreenState extends ConsumerState<PatientHistoryScreen> {
         AppSnackBar.showException(
           context,
           e,
-          'No se pudo generar el PDF de 4 semanas.',
+          'No se pudo generar el PDF del rango seleccionado.',
         );
       }
     } finally {
@@ -335,8 +338,17 @@ class _PatientHistoryScreenState extends ConsumerState<PatientHistoryScreen> {
           return Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 600),
-              child: ListView.builder(
-                padding: const EdgeInsets.all(AppSpacing.lg),
+              child: RefreshIndicator(
+                onRefresh: () async {
+                  final future = _loadMonth();
+                  setState(() {
+                    _sessionsFuture = future;
+                  });
+                  await future;
+                },
+                child: ListView.builder(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.all(AppSpacing.lg),
                 itemCount: 5 + (sessions.isEmpty ? 1 : grouped.length),
                 itemBuilder: (context, index) {
                   if (index == 0) {
@@ -440,17 +452,17 @@ class _PatientHistoryScreenState extends ConsumerState<PatientHistoryScreen> {
                                 if (value == 0) {
                                   _generatePdf();
                                 } else if (value == 1) {
-                                  _generate4WeeksPdf();
+                                  _generateCustomRangePdf();
                                 }
                               },
                               itemBuilder: (context) => const [
                                 PopupMenuItem(
                                   value: 0,
-                                  child: Text('Reporte Mensual'),
+                                  child: Text('Reporte de este mes'),
                                 ),
                                 PopupMenuItem(
                                   value: 1,
-                                  child: Text('Reporte Últimas 4 Semanas'),
+                                  child: Text('Reporte por Rango Personalizado'),
                                 ),
                               ],
                             ),
@@ -555,6 +567,7 @@ class _PatientHistoryScreenState extends ConsumerState<PatientHistoryScreen> {
                     ),
                   );
                 },
+              ),
               ),
             ),
           );

@@ -122,7 +122,7 @@ class WeeklyFluidSummaryItem {
 abstract final class ClinicalSessionDateHelper {
   static DateTime currentClinicalDate([DateTime? now]) {
     final reference = now ?? DateTime.now();
-    return reference.hour < 5
+    return reference.hour < 2
         ? DateUtils.dateOnly(reference.subtract(const Duration(days: 1)))
         : DateUtils.dateOnly(reference);
   }
@@ -137,7 +137,7 @@ abstract final class ClinicalSessionDateHelper {
       final timeParts = hourStr.split(':');
       if (timeParts.isNotEmpty) {
         final h = int.tryParse(timeParts[0]);
-        if (h != null && h < 5) {
+        if (h != null && h < 2) {
           day = day.subtract(const Duration(days: 1));
         }
       }

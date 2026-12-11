@@ -12,9 +12,11 @@ import 'package:frontend_dialysis_record/features/auth/models/me_response.dart';
 import 'package:frontend_dialysis_record/features/doctors/providers/doctor_providers.dart';
 import 'package:frontend_dialysis_record/features/patients/providers/patient_providers.dart';
 import 'package:frontend_dialysis_record/features/patients/views/widgets/session_expansion_card.dart';
-import 'package:frontend_dialysis_record/features/reports/four_weeks_dialysis_pdf_service.dart';
+import 'package:frontend_dialysis_record/features/reports/custom_range_dialysis_pdf_service.dart';
 import 'package:frontend_dialysis_record/features/reports/monthly_dialysis_pdf_service.dart';
-import 'package:frontend_dialysis_record/features/sessions/models/four_weeks_ultrafiltration_summary.dart';
+import 'package:frontend_dialysis_record/features/reports/widgets/report_date_range_sheet.dart';
+import 'package:frontend_dialysis_record/features/sessions/models/custom_range_ultrafiltration_summary.dart';
+import 'package:frontend_dialysis_record/features/sessions/models/glucose_load_calculator.dart';
 import 'package:frontend_dialysis_record/features/sessions/models/monthly_ultrafiltration_summary.dart';
 import 'package:frontend_dialysis_record/features/sessions/models/session_dto.dart';
 import 'package:frontend_dialysis_record/features/sessions/views/widgets/day_session_group_title.dart';
@@ -43,8 +45,8 @@ class _PatientDetailForDoctorScreenState
   final DateFormat _monthFormat = DateFormat('MMMM yyyy', 'es');
   final DateFormat _dayFormat = DateFormat('EEEE dd/MM', 'es');
   final MonthlyDialysisPdfService _pdfService = MonthlyDialysisPdfService();
-  final FourWeeksDialysisPdfService _fourWeeksPdfService =
-      FourWeeksDialysisPdfService();
+  final CustomRangeDialysisPdfService _customRangePdfService =
+      CustomRangeDialysisPdfService();
 
   @override
   void initState() {
@@ -104,27 +106,29 @@ class _PatientDetailForDoctorScreenState
     }
   }
 
-  Future<void> _generate4WeeksPdf(MeResponse patient) async {
+  Future<void> _generateCustomRangePdf(MeResponse patient) async {
+    final range = await showReportDateRangeSheet(context);
+    if (range == null || !mounted) return;
+
     setState(() => _generatingPdf = true);
     try {
-      final endDate = DateTime.now();
-      final startDate = endDate.subtract(const Duration(days: 27));
-
       final patientCtrl = ref.read(patientControllerProvider);
       final sessions = await patientCtrl.getSessionsByDateRange(
         patientId: widget.patientId,
-        startDate: startDate,
-        endDate: endDate,
+        startDate: range.start,
+        endDate: range.end,
       );
 
-      final summary = FourWeeksUltrafiltrationCalculator.calculate(
-        endDate: endDate,
+      final summary = CustomRangeUltrafiltrationCalculator.calculate(
+        startDate: range.start,
+        endDate: range.end,
         sessions: sessions,
       );
 
-      final bytes = await _fourWeeksPdfService.build4WeeksReport(
+      final bytes = await _customRangePdfService.buildCustomRangeReport(
         patient: patient,
-        endDate: endDate,
+        startDate: range.start,
+        endDate: range.end,
         sessions: sessions,
         summary: summary,
       );
@@ -132,16 +136,16 @@ class _PatientDetailForDoctorScreenState
       final DateFormat dayMonth = DateFormat('dd_MM');
       final DateFormat dayMonthYear = DateFormat('dd_MM_yyyy');
       final fileName =
-          'reporte_${dayMonth.format(startDate)}_${dayMonthYear.format(endDate)}.pdf';
+          'reporte_${dayMonth.format(range.start)}_${dayMonthYear.format(range.end)}.pdf';
 
-      await _fourWeeksPdfService.download(bytes, fileName);
-      if (mounted) AppSnackBar.success(context, 'PDF de 4 semanas generado');
+      await _customRangePdfService.download(bytes, fileName);
+      if (mounted) AppSnackBar.success(context, 'PDF del rango generado');
     } catch (e) {
       if (mounted) {
         AppSnackBar.showException(
           context,
           e,
-          'No se pudo generar el PDF de 4 semanas.',
+          'No se pudo generar el PDF del rango seleccionado.',
         );
       }
     } finally {
@@ -221,6 +225,15 @@ class _PatientDetailForDoctorScreenState
               month: _selectedMonth,
             )),
           );
+          final carryoverSessions = ref
+              .watch(
+                nextMonthCarryoverSessionsProvider((
+                  patientId: widget.patientId,
+                  month: _selectedMonth,
+                )),
+              )
+              .valueOrNull ??
+              const <SessionDto>[];
 
           return SafeArea(
             child: LayoutBuilder(
@@ -313,6 +326,7 @@ class _PatientDetailForDoctorScreenState
                            Widget pieChartWidget = _ConcentrationPieChart(
                              month: _selectedMonth,
                              sessions: sessions,
+                             carryoverSessions: carryoverSessions,
                            );
                            
                            Widget chartWidget = _selectedChartIndex == 0 ? ufChartWidget : pieChartWidget;
@@ -484,12 +498,12 @@ class _PatientDetailForDoctorScreenState
                                       if (value == 0) {
                                         _generatePdf(patient, sessions);
                                       } else if (value == 1) {
-                                        _generate4WeeksPdf(patient);
+                                        _generateCustomRangePdf(patient);
                                       }
                                     },
                                     itemBuilder: (context) => const [
-                                      PopupMenuItem(value: 0, child: Text('Reporte Mensual')),
-                                      PopupMenuItem(value: 1, child: Text('Reporte Últimas 4 Semanas')),
+                                      PopupMenuItem(value: 0, child: Text('Reporte de este mes')),
+                                      PopupMenuItem(value: 1, child: Text('Reporte por Rango Personalizado')),
                                     ],
                                   ),
                               ],
@@ -563,11 +577,22 @@ class _PatientDetailForDoctorScreenState
                           }
                         }
 
-                        final listWidget = ScrollablePositionedList.builder(
-                          itemScrollController: _itemScrollController,
-                          padding: EdgeInsets.all(isWide ? 0 : AppSpacing.lg),
-                          itemCount: items.length,
-                          itemBuilder: (context, index) => items[index],
+                        final listWidget = RefreshIndicator(
+                          onRefresh: () async {
+                            final monthParams = (
+                              patientId: widget.patientId,
+                              month: _selectedMonth,
+                            );
+                            ref.invalidate(nextMonthCarryoverSessionsProvider(monthParams));
+                            await ref.refresh(monthSessionsProvider(monthParams).future);
+                          },
+                          child: ScrollablePositionedList.builder(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            itemScrollController: _itemScrollController,
+                            padding: EdgeInsets.all(isWide ? 0 : AppSpacing.lg),
+                            itemCount: items.length,
+                            itemBuilder: (context, index) => items[index],
+                          ),
                         );
 
                         if (isWide) {
@@ -660,50 +685,128 @@ class _PatientMonthPanel extends StatelessWidget {
             const SizedBox(height: AppSpacing.lg),
             Row(
               children: [
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: scheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(
-                    PhosphorIconsRegular.heartbeat,
-                    color: scheme.primary,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.md),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Promedio de cambios diarios',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w600,
-                        ),
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: scheme.surfaceContainerHighest.withValues(alpha: 0.4),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: scheme.outlineVariant.withValues(alpha: 0.5),
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Balance mensual: ${summary.monthlyItem.formattedValue} (${summary.monthlyItem.statusLabel})',
-                        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                          color: summary.monthlyItem.status == WeeklyFluidStatus.retention
-                              ? const Color(0xFFC0392B)
-                              : summary.monthlyItem.status == WeeklyFluidStatus.ultrafiltration
-                                  ? const Color(0xFF2E7D32)
-                                  : scheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w700,
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: scheme.primaryContainer,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Icon(
+                            PhosphorIconsRegular.heartbeat,
+                            color: scheme.primary,
+                            size: 20,
+                          ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Cambios diarios',
+                                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                                  color: scheme.onSurfaceVariant,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                _formatAvg(summary.totalChanges, summary.elapsedDays),
+                                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  color: scheme.primary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-                const SizedBox(width: AppSpacing.md),
-                Text(
-                  _formatAvg(summary.totalChanges, summary.elapsedDays),
-                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: scheme.primary,
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Builder(
+                    builder: (context) {
+                      final mItem = summary.monthlyItem;
+                      final isRetention = mItem.status == WeeklyFluidStatus.retention;
+                      final isUf = mItem.status == WeeklyFluidStatus.ultrafiltration;
+                      final accentColor = isRetention
+                          ? const Color(0xFFC0392B)
+                          : isUf
+                              ? const Color(0xFF2E7D32)
+                              : scheme.onSurfaceVariant;
+                      final bgColor = isRetention
+                          ? const Color(0xFFC0392B).withValues(alpha: 0.08)
+                          : isUf
+                              ? const Color(0xFF2E7D32).withValues(alpha: 0.08)
+                              : scheme.surfaceContainerHighest.withValues(alpha: 0.4);
+                      return Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: bgColor,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: accentColor.withValues(alpha: 0.35),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: accentColor.withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Icon(
+                                PhosphorIconsRegular.drop,
+                                color: accentColor,
+                                size: 20,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    isRetention ? 'Retención mensual' : 'UF mensual',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                                      color: scheme.onSurfaceVariant,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    mItem.formattedValue,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                      fontWeight: FontWeight.w800,
+                                      color: accentColor,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
                   ),
                 ),
               ],
@@ -1289,83 +1392,43 @@ class _MonthYearPickerDialogState extends State<_MonthYearPickerDialog> {
 class _PieChartData {
   final String label;
   final int count;
+  final int pairedCount;
   final Color color;
   final String percentageText;
-  final int avgPartial;
+  final int? avgYieldMl;
 
-  _PieChartData(this.label, this.count, this.color, this.percentageText, this.avgPartial);
+  _PieChartData(
+    this.label,
+    this.count,
+    this.pairedCount,
+    this.color,
+    this.percentageText,
+    this.avgYieldMl,
+  );
 }
 
 class _ConcentrationPieChart extends StatelessWidget {
   final DateTime month;
   final List<SessionDto> sessions;
+  final List<SessionDto> carryoverSessions;
 
   const _ConcentrationPieChart({
     required this.month,
     required this.sessions,
+    this.carryoverSessions = const [],
   });
 
   @override
   Widget build(BuildContext context) {
-    DateTime? parseDateTime(String? dateStr, String? hourStr) {
-      if (dateStr == null) return null;
-      final d = DateTime.tryParse(dateStr);
-      if (d == null) return null;
-      if (hourStr == null) return d;
-      final parts = hourStr.split(':');
-      if (parts.length >= 2) {
-        final h = int.tryParse(parts[0]) ?? 0;
-        final m = int.tryParse(parts[1]) ?? 0;
-        return DateTime(d.year, d.month, d.day, h, m);
-      }
-      return d;
-    }
-
-    final sortedSessions = List<SessionDto>.from(sessions)
-      ..sort((a, b) {
-        final dateA = parseDateTime(a.date, a.hour);
-        final dateB = parseDateTime(b.date, b.hour);
-        if (dateA == null && dateB == null) return 0;
-        if (dateA == null) return 1;
-        if (dateB == null) return -1;
-        return dateA.compareTo(dateB);
-      });
-
-    final Map<double, int> counts = {};
-    final Map<double, int> partialSums = {};
-    final Map<double, int> partialCounts = {};
-    
-    for (int i = 0; i < sortedSessions.length; i++) {
-      final s = sortedSessions[i];
-      if (s.effectiveDate == null) continue;
-      final date = DateTime.tryParse(s.effectiveDate!);
-      if (date == null) continue;
-      
-      if (date.year == month.year && date.month == month.month) {
-        // Contamos la bolsa infundida en ESTA sesión
-        if (s.concentration != null) {
-          counts[s.concentration!] = (counts[s.concentration!] ?? 0) + 1;
-        }
-        
-        // Clínicamente, el 'parcial' (drenaje pos infusión) de ESTA sesión 
-        // corresponde a la eficacia de la bolsa infundida en la sesión ANTERIOR.
-        if (i > 0 && s.partial != null) {
-          final prevSession = sortedSessions[i - 1];
-          if (prevSession.concentration != null) {
-            final prevConc = prevSession.concentration!;
-            partialSums[prevConc] = (partialSums[prevConc] ?? 0) + s.partial!;
-            partialCounts[prevConc] = (partialCounts[prevConc] ?? 0) + 1;
-          }
-        }
-      }
-    }
+    final summary = GlucoseLoadCalculator.calculate(
+      month: month,
+      sessions: sessions,
+      carryoverSessions: carryoverSessions,
+    );
 
     final scheme = Theme.of(context).colorScheme;
-    final chartData = counts.entries.toList()
-      ..sort((a, b) => a.key.compareTo(b.key));
-      
-    final int totalBags = counts.values.fold(0, (sum, count) => sum + count);
-      
+    final int totalBags = summary.totalBags;
+
     final List<_PieChartData> dataSource = [];
     int fallbackColorIndex = 0;
     final fallbackColors = [
@@ -1377,32 +1440,36 @@ class _ConcentrationPieChart extends StatelessWidget {
       const Color(0xFF795548), // Marrón
     ];
 
-    for (final entry in chartData) {
-      final label = '${formatConcentrationValue(entry.key)}%';
+    for (final item in summary.items) {
+      final label = '${formatConcentrationValue(item.concentration)}%';
 
       Color color;
-      if ((entry.key - 1.5).abs() < 0.1) {
+      if ((item.concentration - 1.5).abs() < 0.1) {
         color = const Color(0xFFFFC107); // Amarillo
-      } else if ((entry.key - 2.3).abs() < 0.1) {
+      } else if ((item.concentration - 2.3).abs() < 0.1) {
         color = const Color(0xFF4CAF50); // Verde
-      } else if ((entry.key - 4.25).abs() < 0.1) {
+      } else if ((item.concentration - 4.25).abs() < 0.1) {
         color = scheme.error; // Rojo
-      } else if ((entry.key - 7.5).abs() < 0.1) {
+      } else if ((item.concentration - 7.5).abs() < 0.1) {
         color = const Color(0xFF9C27B0); // Morado (Icodextrina)
       } else {
         color = fallbackColors[fallbackColorIndex % fallbackColors.length];
         fallbackColorIndex++;
       }
-      
-      final validPartialsCount = partialCounts[entry.key] ?? 0;
-      final avgPartial = validPartialsCount > 0 
-          ? (partialSums[entry.key]! / validPartialsCount).round() 
-          : 0;
-          
-      final percentage = (entry.value / totalBags * 100).toStringAsFixed(1).replaceAll('.', ',');
-      
+
+      final percentage = totalBags > 0
+          ? (item.bagCount / totalBags * 100).toStringAsFixed(1).replaceAll('.', ',')
+          : '0,0';
+
       dataSource.add(
-        _PieChartData(label, entry.value, color, '$percentage%', avgPartial),
+        _PieChartData(
+          label,
+          item.bagCount,
+          item.pairedCount,
+          color,
+          '$percentage%',
+          item.avgYieldMl,
+        ),
       );
     }
 
@@ -1513,8 +1580,18 @@ class _ConcentrationPieChart extends StatelessWidget {
           runSpacing: 12,
           alignment: WrapAlignment.center,
           children: dataSource.map((data) {
-            final formattedAvg = '${data.avgPartial > 0 ? '+' : ''}${data.avgPartial} ml/bolsa';
-            final tooltipMessage = 'Promedio de balance obtenido en las ${data.count} bolsas al ${data.label} utilizadas en el mes';
+            final avgYield = data.avgYieldMl;
+            final formattedAvg = avgYield == null
+                ? '-- ml/bolsa'
+                : '${avgYield > 0 ? '+' : ''}$avgYield ml/bolsa';
+            final tooltipMessage = avgYield == null
+                ? 'Aún no hay un drenaje posterior registrado (≤24h) para las ${data.count} bolsas al ${data.label} del mes'
+                : (data.pairedCount == data.count
+                      ? 'Promedio Infusión(i) - Drenaje(i+1) en las ${data.count} bolsas al ${data.label} del mes'
+                      : 'Promedio Infusión(i) - Drenaje(i+1) en ${data.pairedCount} de ${data.count} bolsas al ${data.label} con drenaje posterior (≤24h)');
+            final yieldColor = avgYield == null
+                ? scheme.onSurfaceVariant
+                : (avgYield <= 0 ? scheme.primary : scheme.error);
             return Tooltip(
               message: tooltipMessage,
               triggerMode: TooltipTriggerMode.tap,
@@ -1562,7 +1639,7 @@ class _ConcentrationPieChart extends StatelessWidget {
                           style: TextStyle(
                             fontWeight: FontWeight.w700,
                             fontSize: 12,
-                            color: data.avgPartial <= 0 ? scheme.primary : scheme.error,
+                            color: yieldColor,
                           ),
                         ),
                       ],

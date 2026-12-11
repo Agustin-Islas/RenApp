@@ -4,6 +4,7 @@ import com.agustin.backend_dialysis_record.controller.DoctorController;
 import com.agustin.backend_dialysis_record.dto.DoctorMeDto;
 import com.agustin.backend_dialysis_record.dto.PatientDto;
 import com.agustin.backend_dialysis_record.repository.UserAccountRepository;
+import com.agustin.backend_dialysis_record.security.SecurityConfig;
 import com.agustin.backend_dialysis_record.security.authorization.AuthzService;
 import com.agustin.backend_dialysis_record.service.DoctorService;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -13,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -37,11 +39,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * <h3>Casos de prueba de la tesis cubiertos:</h3>
  * <ul>
  *   <li>F-28 — Ver lista de pacientes asociados</li>
- *   <li>F-29 — Agregar paciente desde selector</li>
  *   <li>F-31 — Desasociar paciente</li>
+ *   <li>Consentimiento — Bloqueo de vinculación directa sin invitación (POST /me/patients/{id})</li>
  * </ul>
  */
 @WebMvcTest(DoctorController.class)
+@Import(SecurityConfig.class)
 @AutoConfigureMockMvc
 @DisplayName("DoctorController — Gestión de pacientes")
 class DoctorPatientLinkTest {
@@ -58,7 +61,7 @@ class DoctorPatientLinkTest {
     @MockitoBean
     private UserAccountRepository userAccountRepository;
 
-    @MockitoBean
+    @MockitoBean(name = "authz")
     private AuthzService authzService;
 
     @MockitoBean
@@ -125,33 +128,33 @@ class DoctorPatientLinkTest {
     }
 
     // ═══════════════════════════════════════════════════════
-    // Agregar paciente
+    // Bloqueo de vinculación directa sin invitación
     // ═══════════════════════════════════════════════════════
 
     @Nested
-    @DisplayName("POST /api/doctors/me/patients/{patientId}")
-    class AgregarPaciente {
+    @DisplayName("POST /api/doctors/me/patients/{patientId} (eliminado)")
+    class VinculacionDirectaBloqueada {
 
-        /**
-         * Caso de prueba: F-29
-         * Evaluación: Funcional (Capítulo 6, Sección 6.2)
-         * Resultado esperado: Paciente aparece en la lista del doctor
-         */
         @Test
-        @DisplayName("F-29 — Agregar paciente retorna datos del paciente")
-        void agregarPaciente_retornaPaciente() throws Exception {
+        @DisplayName("Consentimiento — POST /me/patients/{id} directo rechazado (400)")
+        void agregarPacienteDirecto_rechazado() throws Exception {
             UUID patientId = UUID.randomUUID();
-            PatientDto expected = buildPatientDto(patientId, "Juan", "Pérez");
-
-            when(doctorService.addPatientToMyDoctor(
-                    eq(UUID.fromString(DOCTOR_AUTH_ID)),
-                    eq(patientId)))
-                    .thenReturn(expected);
 
             mockMvc.perform(post("/api/doctors/me/patients/" + patientId)
                             .with(jwt().jwt(j -> j.subject(DOCTOR_AUTH_ID))))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.name").value("Juan"));
+                    .andExpect(status().isBadRequest());
+        }
+
+        @Test
+        @DisplayName("Consentimiento — POST /{doctorId}/patients/{id} prohibido para no-admin (403)")
+        void agregarPacienteAdminRoute_prohibidoParaDoctor() throws Exception {
+            UUID doctorId = UUID.randomUUID();
+            UUID patientId = UUID.randomUUID();
+            when(authzService.isAdmin()).thenReturn(false);
+
+            mockMvc.perform(post("/api/doctors/" + doctorId + "/patients/" + patientId)
+                            .with(jwt().jwt(j -> j.subject(DOCTOR_AUTH_ID))))
+                    .andExpect(status().isForbidden());
         }
     }
 

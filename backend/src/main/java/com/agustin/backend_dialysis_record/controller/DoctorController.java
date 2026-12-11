@@ -41,12 +41,6 @@ public class DoctorController {
         return ResponseEntity.ok(doctorService.getMyPatients(authId));
     }
 
-    @PostMapping("/me/patients/{patientId}")
-    public ResponseEntity<PatientDto> addPatientToMe(Authentication auth, @PathVariable UUID patientId) {
-        UUID authId = UUID.fromString(auth.getName());
-        return ResponseEntity.ok(doctorService.addPatientToMyDoctor(authId, patientId));
-    }
-
     @DeleteMapping("/me/patients/{patientId}")
     public ResponseEntity<Void> removePatientFromMe(Authentication auth, @PathVariable UUID patientId) {
         UUID authId = UUID.fromString(auth.getName());
@@ -64,7 +58,7 @@ public class DoctorController {
         return ResponseEntity.ok(doctorService.activate(doctorId));
     }
 
-    @PreAuthorize("@authz.canAccessDoctor(#doctorId)")
+    @PreAuthorize("@authz.isAdmin()")
     @PostMapping("/{doctorId}/patients/{patientId}")
     public ResponseEntity<PatientDto> addPatient(@PathVariable UUID doctorId, @PathVariable UUID patientId) {
         return ResponseEntity.ok(doctorService.addPatientToDoctor(doctorId, patientId));

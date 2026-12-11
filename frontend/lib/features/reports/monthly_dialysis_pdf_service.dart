@@ -25,8 +25,8 @@ class MonthlyDialysisPdfService {
     final document = pw.Document();
     final sorted = [...sessions]
       ..sort((a, b) {
-        final dateCompare = (a.effectiveDate ?? '').compareTo(
-          b.effectiveDate ?? '',
+        final dateCompare = (b.effectiveDate ?? '').compareTo(
+          a.effectiveDate ?? '',
         );
         if (dateCompare != 0) return dateCompare;
         return (a.hour ?? '').compareTo(b.hour ?? '');

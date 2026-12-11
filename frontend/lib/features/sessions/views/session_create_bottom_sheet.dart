@@ -98,7 +98,7 @@ class _SessionCreateBottomSheetState
     return false;
   }
 
-  static const int _clinicalCutoffHour = 5;
+  static const int _clinicalCutoffHour = 2;
 
   DateTime _computeRealCalendarDate(DateTime selectedClinicalDate, TimeOfDay selectedTime) {
     if (selectedTime.hour >= 0 && selectedTime.hour < _clinicalCutoffHour) {

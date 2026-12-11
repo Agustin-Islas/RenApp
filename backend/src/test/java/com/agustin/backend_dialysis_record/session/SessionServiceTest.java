@@ -135,7 +135,7 @@ class SessionServiceTest {
     // ═══════════════════════════════════════════════════════
 
     @Nested
-    @DisplayName("Jornada clínica — Corte a las 05:00")
+    @DisplayName("Jornada clínica — Corte a las 02:00")
     class JornadaClinica {
 
         /**
@@ -157,10 +157,10 @@ class SessionServiceTest {
         }
 
         @Test
-        @DisplayName("F-15 — Sesión a las 04:59 se asigna al día anterior")
+        @DisplayName("F-15 — Sesión a las 01:59 se asigna al día anterior")
         void sesionAntesDelCorte_diaAnterior() {
             Session session = new Session(
-                    LocalDate.of(2025, 7, 16), LocalTime.of(4, 59),
+                    LocalDate.of(2025, 7, 16), LocalTime.of(1, 59),
                     4, 1.5f, 1500, 1550, null
             );
 
@@ -170,10 +170,10 @@ class SessionServiceTest {
         }
 
         @Test
-        @DisplayName("Sesión a las 05:00 exactas se asigna al mismo día")
+        @DisplayName("Sesión a las 02:00 exactas se asigna al mismo día")
         void sesionEnElCorte_mismoDia() {
             Session session = new Session(
-                    LocalDate.of(2025, 7, 16), LocalTime.of(5, 0),
+                    LocalDate.of(2025, 7, 16), LocalTime.of(2, 0),
                     1, 1.5f, 1500, 1560, null
             );
 

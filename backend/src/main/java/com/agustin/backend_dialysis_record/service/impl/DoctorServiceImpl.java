@@ -157,17 +157,6 @@ public class DoctorServiceImpl implements DoctorService {
     }
 
     @Override
-    public PatientDto addPatientToMyDoctor(UUID authId, UUID patientId) {
-        UserAccount ua = userAccountRepository.findByAuthId(authId)
-                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND, "Account not found"));
-
-        UUID doctorId = userAccountRepository.findDoctorIdByUserAccountId(ua.getId())
-                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND, "Doctor not linked to this account"));
-
-        return addPatientToDoctor(doctorId, patientId);
-    }
-
-    @Override
     public void removePatientFromMyDoctor(UUID authId, UUID patientId) {
         UserAccount ua = userAccountRepository.findByAuthId(authId)
                 .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND, "Account not found"));

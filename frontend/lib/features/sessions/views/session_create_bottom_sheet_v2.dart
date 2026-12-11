@@ -99,7 +99,7 @@ class _SessionCreateBottomSheetState
   }
 
   DateTime _computeClinicalDate(DateTime calendarDate, TimeOfDay timeOfDay) {
-    if (timeOfDay.hour < 5) {
+    if (timeOfDay.hour < 2) {
       return DateUtils.dateOnly(calendarDate.subtract(const Duration(days: 1)));
     }
     return DateUtils.dateOnly(calendarDate);
@@ -575,7 +575,7 @@ class _SessionCreateBottomSheetState
                   validator: (v) =>
                       (v ?? '').length > 500 ? 'Maximo 500 caracteres' : null,
                 ),
-                if (_time.hour < 5) ...[
+                if (_time.hour < 2) ...[
                   const SizedBox(height: 14),
                   Container(
                     padding: const EdgeInsets.all(12),
@@ -597,7 +597,7 @@ class _SessionCreateBottomSheetState
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
-                            'Turno trasnoche: Al ser antes de las 05:00 AM, este recambio se asociará al historial médico del día anterior (${_formatDate(_computeClinicalDate(_date, _time))}).',
+                            'Turno trasnoche: Al ser antes de las 02:00 AM, este recambio se asociará al historial médico del día anterior (${_formatDate(_computeClinicalDate(_date, _time))}).',
                             style: TextStyle(
                               fontSize: 12.5,
                               color: Colors.amber.shade900,

@@ -11,17 +11,32 @@ pw.Widget buildPdfFluidSummaryRow({
   required WeeklyFluidSummaryItem periodItem,
   required List<WeeklyFluidSummaryItem> weeklyItems,
 }) {
+  // A4 landscape width (841.89) - margins (48) = 793.89 pt útiles.
+  // Columna izquierda (Cambios diarios + UF del período/mensual) + máx. 4 semanas por fila = 5 columnas.
+  const usableWidth = 793.0;
+  const spacing = 4.0;
+  const sectionGap = 12.0;
+  const totalColumns = 5;
+  final cardWidth =
+      (usableWidth - sectionGap - spacing * (totalColumns - 2)) / totalColumns;
+
   pw.Widget box(
     String label,
     String subtitle,
     String value, {
     PdfColor? valueColor,
+    bool highlighted = false,
   }) {
-    return pw.Expanded(
-      child: pw.Container(
-        padding: const pw.EdgeInsets.symmetric(horizontal: 5, vertical: 5),
+    final primary = PdfColor.fromInt(0xFF256D85);
+    return pw.Container(
+      width: cardWidth,
+      padding: const pw.EdgeInsets.symmetric(horizontal: 5, vertical: 5),
         decoration: pw.BoxDecoration(
-          border: pw.Border.all(color: PdfColors.grey400, width: 0.5),
+          color: highlighted ? PdfColor.fromInt(0xFFE7F3F7) : PdfColors.white,
+          border: pw.Border.all(
+            color: highlighted ? primary : PdfColors.grey400,
+            width: highlighted ? 1.0 : 0.5,
+          ),
         ),
         child: pw.Column(
           crossAxisAlignment: pw.CrossAxisAlignment.start,
@@ -29,9 +44,9 @@ pw.Widget buildPdfFluidSummaryRow({
             pw.Text(
               label,
               style: pw.TextStyle(
-                fontSize: 7.5,
+                fontSize: highlighted ? 8.0 : 7.5,
                 fontWeight: pw.FontWeight.bold,
-                color: PdfColors.grey800,
+                color: highlighted ? primary : PdfColors.grey800,
               ),
             ),
             if (subtitle.isNotEmpty) ...[
@@ -48,18 +63,22 @@ pw.Widget buildPdfFluidSummaryRow({
             pw.Text(
               value,
               style: pw.TextStyle(
-                fontSize: 8.5,
+                fontSize: highlighted ? 9.5 : 8.5,
                 fontWeight: pw.FontWeight.bold,
                 color: valueColor ?? PdfColors.black,
               ),
             ),
           ],
         ),
-      ),
     );
   }
 
-  pw.Widget fluidBox(String label, String subtitle, WeeklyFluidSummaryItem item) {
+  pw.Widget fluidBox(
+    String label,
+    String subtitle,
+    WeeklyFluidSummaryItem item, {
+    bool highlighted = false,
+  }) {
     final String displayVal;
     final PdfColor color;
 
@@ -82,15 +101,40 @@ pw.Widget buildPdfFluidSummaryRow({
         break;
     }
 
-    return box(label, subtitle, displayVal, valueColor: color);
+    return box(
+      label,
+      subtitle,
+      displayVal,
+      valueColor: color,
+      highlighted: highlighted,
+    );
   }
 
   return pw.Row(
+    crossAxisAlignment: pw.CrossAxisAlignment.start,
     children: [
-      box('Cambios diarios', changesSubtitle, changesAverageText),
-      fluidBox(periodLabel, periodSubtitle, periodItem),
-      ...weeklyItems.map(
-        (wItem) => fluidBox('Semana ${wItem.weekNumber}', wItem.dateRangeLabel, wItem),
+      pw.Column(
+        children: [
+          box('Cambios diarios', changesSubtitle, changesAverageText),
+          pw.SizedBox(height: spacing),
+          fluidBox(periodLabel, periodSubtitle, periodItem, highlighted: true),
+        ],
+      ),
+      pw.SizedBox(width: sectionGap),
+      pw.Expanded(
+        child: pw.Wrap(
+          spacing: spacing,
+          runSpacing: spacing,
+          children: weeklyItems
+              .map(
+                (wItem) => fluidBox(
+                  'Semana ${wItem.weekNumber}',
+                  wItem.dateRangeLabel,
+                  wItem,
+                ),
+              )
+              .toList(),
+        ),
       ),
     ],
   );

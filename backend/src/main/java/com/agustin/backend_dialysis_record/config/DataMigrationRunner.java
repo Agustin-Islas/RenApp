@@ -70,13 +70,13 @@ public class DataMigrationRunner implements CommandLineRunner {
                 log.debug("Error en limpieza de doctores huérfanos: {}", e.getMessage());
             }
 
-            // Backfill de clinicalDate para ADR 0004 (PostgreSQL)
+            // Backfill y ajuste de clinicalDate para corte clínico 02:00 AM (ADR 0004)
             try {
                 int clinicalDateUpdated = jdbcTemplate.update(
-                        "UPDATE session SET clinical_date = CASE WHEN hour < '05:00:00' THEN date - INTERVAL '1 day' ELSE date END WHERE clinical_date IS NULL"
+                        "UPDATE session SET clinical_date = CASE WHEN hour < '02:00:00' THEN date - INTERVAL '1 day' ELSE date END WHERE clinical_date IS NULL OR (hour >= '02:00:00' AND hour < '05:00:00' AND clinical_date <> date)"
                 );
                 if (clinicalDateUpdated > 0) {
-                    log.info("Actualizadas {} sesiones con clinical_date (ADR 0004)", clinicalDateUpdated);
+                    log.info("Actualizadas {} sesiones con clinical_date (corte 02:00 AM)", clinicalDateUpdated);
                 }
             } catch (Exception e) {
                 log.debug("Error en backfill de clinical_date: {}", e.getMessage());

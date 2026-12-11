@@ -28,7 +28,7 @@ import java.util.*;
  * - Concentración: 1.5 (amarilla) por defecto; 2.3 (verde) si el siguiente
  *   registro en orden cronológico tiene drenaje > 1900
  * - Observaciones: texto entre paréntesis (ej: "diarrea")
- * - Jornada clínica: hora antes de 05:00 pertenece al día anterior
+ * - Jornada clínica: hora antes de 02:00 pertenece al día anterior
  */
 @Component
 public class SamipeJulAugDataLoaderRunner implements CommandLineRunner {
@@ -86,7 +86,7 @@ public class SamipeJulAugDataLoaderRunner implements CommandLineRunner {
         // 4. Agrupar por jornada clínica para numerar bolsas
         Map<LocalDate, List<RawEntry>> byClinicalDate = new LinkedHashMap<>();
         for (RawEntry e : entries) {
-            LocalDate clinicalDate = e.hour.isBefore(LocalTime.of(5, 0)) ? e.date.minusDays(1) : e.date;
+            LocalDate clinicalDate = e.hour.isBefore(LocalTime.of(2, 0)) ? e.date.minusDays(1) : e.date;
             byClinicalDate.computeIfAbsent(clinicalDate, k -> new ArrayList<>()).add(e);
         }
 

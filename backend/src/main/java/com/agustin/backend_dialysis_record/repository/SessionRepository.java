@@ -32,7 +32,7 @@ public interface SessionRepository extends JpaRepository<Session, UUID> {
     Optional<UUID> findPatientIdBySessionId(UUID sessionId);
 
     @Modifying
-    @Query(value = "UPDATE session SET clinical_date = CASE WHEN hour < '05:00:00' THEN date - INTERVAL '1 day' ELSE date END WHERE clinical_date IS NULL", nativeQuery = true)
+    @Query(value = "UPDATE session SET clinical_date = CASE WHEN hour < '02:00:00' THEN date - INTERVAL '1 day' ELSE date END WHERE clinical_date IS NULL", nativeQuery = true)
     void backfillClinicalDates();
 
 }

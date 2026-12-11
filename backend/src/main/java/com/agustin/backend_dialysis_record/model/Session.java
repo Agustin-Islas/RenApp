@@ -18,7 +18,7 @@ import java.util.UUID;
 @SQLDelete(sql = "UPDATE session SET active = false WHERE id = ?")
 @SQLRestriction("active = true")
 public class Session {
-    public static final LocalTime CLINICAL_CUTOFF = LocalTime.of(5, 0);
+    public static final LocalTime CLINICAL_CUTOFF = LocalTime.of(2, 0);
 
     @Id
     @Column(nullable = false, updatable = false)

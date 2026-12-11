@@ -25,19 +25,6 @@ class DoctorApi {
     }
   }
 
-  Future<MeResponse> addPatient(String patientId) async {
-    try {
-      final res = await dioClient.dio.post(
-        '/api/doctors/me/patients/$patientId',
-      );
-      return MeResponse.fromJson(res.data as Map<String, dynamic>);
-    } on DioException catch (e) {
-      throw e.error is AppException
-          ? e.error as AppException
-          : AppException.fromDio(e);
-    }
-  }
-
   Future<void> removePatient(String patientId) async {
     try {
       await dioClient.dio.delete('/api/doctors/me/patients/$patientId');

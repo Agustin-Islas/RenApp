@@ -29,11 +29,11 @@ class PatientTodayScreenState extends ConsumerState<PatientTodayScreen> {
   final DateFormat _heroDateFormat = DateFormat('EEEE dd/MM', 'es');
   final Map<int, _DayData> _dayDataCache = {};
 
-  int get _todayIndex => DateTime.now().hour < 5 ? 1 : 0;
+  int get _todayIndex => DateTime.now().hour < 2 ? 1 : 0;
 
   DateTime get _clinicalToday {
     final now = DateTime.now();
-    if (now.hour < 5) {
+    if (now.hour < 2) {
       return DateUtils.dateOnly(now.subtract(const Duration(days: 1)));
     }
     return DateUtils.dateOnly(now);
@@ -261,9 +261,16 @@ class PatientTodayScreenState extends ConsumerState<PatientTodayScreen> {
               return Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 600),
-                  child: ListView(
-                    padding: const EdgeInsets.all(AppSpacing.lg),
-                    children: [
+                  child: RefreshIndicator(
+                    onRefresh: () async {
+                      _dayDataCache.remove(index);
+                      setState(() {});
+                      await _loadDay(day, index: index);
+                    },
+                    child: ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.all(AppSpacing.lg),
+                      children: [
                       _DayHero(
                         title: _capitalize(_heroDateFormat.format(day)),
                         canGoForward: index > 0,
@@ -333,6 +340,7 @@ class PatientTodayScreenState extends ConsumerState<PatientTodayScreen> {
                         ),
                       const SizedBox(height: 100),
                     ],
+                  ),
                   ),
                 ),
               );

@@ -68,7 +68,7 @@ public class SamipeDataLoaderRunner implements CommandLineRunner {
         // Calcular clinical date y agrupar
         Map<LocalDate, List<RawEntry>> byClinicalDate = new HashMap<>();
         for (RawEntry e : entries) {
-            LocalDate clinicalDate = e.hour.isBefore(LocalTime.of(5, 0)) ? e.date.minusDays(1) : e.date;
+            LocalDate clinicalDate = e.hour.isBefore(LocalTime.of(2, 0)) ? e.date.minusDays(1) : e.date;
             byClinicalDate.computeIfAbsent(clinicalDate, k -> new ArrayList<>()).add(e);
         }
 

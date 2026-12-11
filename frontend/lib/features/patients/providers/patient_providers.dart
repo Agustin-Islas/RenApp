@@ -44,6 +44,26 @@ final monthSessionsProvider = FutureProvider.autoDispose
       );
     });
 
+/// Provider family for loading the first day of the next month so the last
+/// bag of the selected month can pair with its subsequent drainage.
+final nextMonthCarryoverSessionsProvider = FutureProvider.autoDispose
+    .family<List<SessionDto>, ({String patientId, DateTime month})>((
+      ref,
+      params,
+    ) async {
+      final controller = ref.watch(patientControllerProvider);
+      final nextMonthDay1 = DateTime(
+        params.month.year,
+        params.month.month + 1,
+        1,
+      );
+      return controller.getSessionsByDateRange(
+        patientId: params.patientId,
+        startDate: nextMonthDay1,
+        endDate: nextMonthDay1,
+      );
+    });
+
 /// Provider for fetching all patients (used in doctor's patient picker).
 final allPatientsProvider = FutureProvider.autoDispose<List<MeResponse>>((
   ref,

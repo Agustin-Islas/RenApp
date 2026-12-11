@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend_dialysis_record/features/sessions/models/monthly_ultrafiltration_summary.dart';
-import 'package:frontend_dialysis_record/features/sessions/models/four_weeks_ultrafiltration_summary.dart';
+import 'package:frontend_dialysis_record/features/sessions/models/custom_range_ultrafiltration_summary.dart';
 import 'package:frontend_dialysis_record/features/sessions/models/session_dto.dart';
 
 void main() {
@@ -135,21 +135,22 @@ void main() {
     });
   });
 
-  group('FourWeeksUltrafiltrationCalculator Tests', () {
-    test('Formats 4-week ranges as explicit calendar dates and preserves signed averages', () {
+  group('CustomRangeUltrafiltrationCalculator (28 days) Tests', () {
+    test('Formats 4-week ranges from endDate backwards and preserves signed averages', () {
+      final startDate = DateTime(2026, 9, 24);
       final endDate = DateTime(2026, 10, 21);
       final sessions = [
         SessionDto(date: '2026-09-25', hour: '08:00', infusion: 2000, drainage: 3400, partial: -1400),
         SessionDto(date: '2026-10-03', hour: '08:00', infusion: 2000, drainage: 1300, partial: 700),
       ];
-      final summary = FourWeeksUltrafiltrationCalculator.calculate(
+      final summary = CustomRangeUltrafiltrationCalculator.calculate(
+        startDate: startDate,
         endDate: endDate,
         sessions: sessions,
         nowOverride: DateTime(2026, 10, 22, 10, 0),
       );
 
       expect(summary.weeklyItems.length, 4);
-      // Start is 2026-10-21 - 27 days = 2026-09-24
       expect(summary.weeklyItems[0].dateRangeLabel, '24/09 - 30/09');
       expect(summary.weeklyItems[0].formattedValue, '-200 ml/día');
       expect(summary.weeklyItems[1].dateRangeLabel, '01/10 - 07/10');
@@ -157,6 +158,7 @@ void main() {
       expect(summary.weeklyItems[2].dateRangeLabel, '08/10 - 14/10');
       expect(summary.weeklyItems[2].formattedValue, '0 ml/día');
       expect(summary.weeklyItems[3].dateRangeLabel, '15/10 - 21/10');
+      expect(summary.weeklyItems[3].formattedValue, '0 ml/día');
       expect(summary.weeklyUltrafiltration, [-200, 100, 0, 0]);
     });
   });

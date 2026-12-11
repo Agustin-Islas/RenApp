@@ -7,32 +7,32 @@ import 'package:universal_html/html.dart' as html;
 import 'package:frontend_dialysis_record/core/utils/concentration_formatter.dart';
 import 'package:frontend_dialysis_record/features/auth/models/me_response.dart';
 import 'package:frontend_dialysis_record/features/reports/pdf_fluid_summary_row.dart';
-import 'package:frontend_dialysis_record/features/sessions/models/four_weeks_ultrafiltration_summary.dart';
+import 'package:frontend_dialysis_record/features/sessions/models/custom_range_ultrafiltration_summary.dart';
 import 'package:frontend_dialysis_record/features/sessions/models/session_dto.dart';
 
-class FourWeeksDialysisPdfService {
+class CustomRangeDialysisPdfService {
   final DateFormat _dateFormat = DateFormat('dd/MM');
   final DateFormat _fullDateFormat = DateFormat('dd/MM/yyyy');
   static const PdfColor _primary = PdfColor.fromInt(0xFF256D85);
   static const PdfColor _primaryLight = PdfColor.fromInt(0xFFE7F3F7);
 
-  Future<Uint8List> build4WeeksReport({
+  Future<Uint8List> buildCustomRangeReport({
     required MeResponse patient,
+    required DateTime startDate,
     required DateTime endDate,
     required List<SessionDto> sessions,
-    required FourWeeksUltrafiltrationSummary summary,
+    required CustomRangeUltrafiltrationSummary summary,
   }) async {
     final document = pw.Document();
     final sorted = [...sessions]
       ..sort((a, b) {
-        final dateCompare = (a.effectiveDate ?? '').compareTo(
-          b.effectiveDate ?? '',
+        final dateCompare = (b.effectiveDate ?? '').compareTo(
+          a.effectiveDate ?? '',
         );
         if (dateCompare != 0) return dateCompare;
         return (a.hour ?? '').compareTo(b.hour ?? '');
       });
 
-    final startDate = endDate.subtract(const Duration(days: 27));
     final dateRangeLabel =
         '${_fullDateFormat.format(startDate)} - ${_fullDateFormat.format(endDate)}';
 
@@ -80,7 +80,7 @@ class FourWeeksDialysisPdfService {
       );
       await Share.shareXFiles(
         [file],
-        text: 'Registro 4 Semanas de diálisis peritoneal',
+        text: 'Registro de diálisis peritoneal',
         subject: filename,
       );
       return;
@@ -113,7 +113,7 @@ class FourWeeksDialysisPdfService {
               crossAxisAlignment: pw.CrossAxisAlignment.start,
               children: [
                 pw.Text(
-                  'Registro Últimas 4 Semanas de Diálisis Peritoneal',
+                  'Registro por Rango de Diálisis Peritoneal',
                   style: pw.TextStyle(
                     fontSize: 18,
                     fontWeight: pw.FontWeight.bold,
@@ -157,11 +157,11 @@ class FourWeeksDialysisPdfService {
     );
   }
 
-  pw.Widget _summary(FourWeeksUltrafiltrationSummary summary) {
+  pw.Widget _summary(CustomRangeUltrafiltrationSummary summary) {
     return buildPdfFluidSummaryRow(
-      changesSubtitle: 'Promedio 4 sem',
+      changesSubtitle: 'Promedio del rango',
       changesAverageText: _formatAvg(summary.totalChanges, summary.elapsedDays),
-      periodLabel: 'UF 4 semanas',
+      periodLabel: 'UF del período',
       periodSubtitle: 'Promedio diario',
       periodItem: summary.periodSummaryItem,
       weeklyItems: summary.weeklyItems,
