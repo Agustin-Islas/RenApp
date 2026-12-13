@@ -1,8 +1,11 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
+import 'package:frontend_dialysis_record/core/design/app_colors.dart';
+import 'package:frontend_dialysis_record/core/design/app_theme.dart';
 import 'package:frontend_dialysis_record/features/reports/widgets/report_date_range_sheet.dart';
 
 void main() {
@@ -206,5 +209,41 @@ void main() {
     expect(find.text('Hasta:'), findsOneWidget);
     expect(find.text('Generar PDF'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Shortcut ChoiceChips render readable dark label colors under AppTheme.light', (tester) async {
+    GoogleFonts.config.allowRuntimeFetching = false;
+    tester.view.physicalSize = const Size(900, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => ElevatedButton(
+              onPressed: () => showReportDateRangeSheet(context),
+              child: const Text('Abrir'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Abrir'));
+    await tester.pumpAndSettle();
+
+    final selectedStyle = DefaultTextStyle.of(
+      tester.element(find.text('Últimas 4 semanas')),
+    ).style;
+    final unselectedStyle = DefaultTextStyle.of(
+      tester.element(find.text('Último mes')),
+    ).style;
+
+    expect(selectedStyle.color, equals(AppColors.onSecondaryContainer));
+    expect(unselectedStyle.color, equals(AppColors.onSurface));
   });
 }

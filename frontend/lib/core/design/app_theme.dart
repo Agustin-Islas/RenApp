@@ -190,7 +190,23 @@ abstract final class AppTheme {
           borderRadius: BorderRadius.circular(AppSpacing.sm),
         ),
         side: BorderSide(color: colorScheme.outlineVariant),
-        labelStyle: textTheme.labelMedium,
+        backgroundColor: AppColors.surface,
+        selectedColor: colorScheme.secondaryContainer,
+        checkmarkColor: colorScheme.onSecondaryContainer,
+        secondaryLabelStyle: textTheme.labelMedium?.copyWith(
+          color: colorScheme.onSecondaryContainer,
+        ),
+        labelStyle: textTheme.labelMedium?.copyWith(
+          color: WidgetStateColor.resolveWith((states) {
+            if (states.contains(WidgetState.disabled)) {
+              return colorScheme.onSurface.withValues(alpha: 0.38);
+            }
+            if (states.contains(WidgetState.selected)) {
+              return colorScheme.onSecondaryContainer;
+            }
+            return colorScheme.onSurface;
+          }),
+        ),
       ),
 
       // ── ExpansionTile ──────────────────────────────────────────────────

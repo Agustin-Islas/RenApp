@@ -423,26 +423,28 @@ class _ReportDateRangeSheetState extends State<_ReportDateRangeSheet> {
                 spacing: 8,
                 runSpacing: 6,
                 children: [
-                  ChoiceChip(
-                    label: const Text('Último mes'),
-                    selected: _activeShortcut == _RangeShortcut.thisMonth,
-                    onSelected: (_) => _applyShortcut(_RangeShortcut.thisMonth),
-                  ),
-                  ChoiceChip(
-                    label: const Text('Últimas 2 semanas'),
-                    selected: _activeShortcut == _RangeShortcut.last2Weeks,
-                    onSelected: (_) => _applyShortcut(_RangeShortcut.last2Weeks),
-                  ),
-                  ChoiceChip(
-                    label: const Text('Últimas 4 semanas'),
-                    selected: _activeShortcut == _RangeShortcut.last4Weeks,
-                    onSelected: (_) => _applyShortcut(_RangeShortcut.last4Weeks),
-                  ),
-                  ChoiceChip(
-                    label: const Text('Últimos 90 días'),
-                    selected: _activeShortcut == _RangeShortcut.last90Days,
-                    onSelected: (_) => _applyShortcut(_RangeShortcut.last90Days),
-                  ),
+                  for (final option in const [
+                    (shortcut: _RangeShortcut.thisMonth, label: 'Último mes'),
+                    (shortcut: _RangeShortcut.last2Weeks, label: 'Últimas 2 semanas'),
+                    (shortcut: _RangeShortcut.last4Weeks, label: 'Últimas 4 semanas'),
+                    (shortcut: _RangeShortcut.last90Days, label: 'Últimos 90 días'),
+                  ])
+                    ChoiceChip(
+                      label: Text(option.label),
+                      selected: _activeShortcut == option.shortcut,
+                      backgroundColor: scheme.surface,
+                      selectedColor: scheme.secondaryContainer,
+                      checkmarkColor: scheme.onSecondaryContainer,
+                      labelStyle: (Theme.of(context).textTheme.labelMedium ??
+                              const TextStyle(fontSize: 12))
+                          .copyWith(
+                        color: _activeShortcut == option.shortcut
+                            ? scheme.onSecondaryContainer
+                            : scheme.onSurface,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      onSelected: (_) => _applyShortcut(option.shortcut),
+                    ),
                 ],
               ),
               const Divider(height: 18),
