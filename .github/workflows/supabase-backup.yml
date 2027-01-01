@@ -63,6 +63,7 @@ jobs:
             sleep 1
           done
 
+          docker exec pg-restore-verify psql -v ON_ERROR_STOP=1 -U postgres -d restore_test -c "DROP SCHEMA IF EXISTS public CASCADE;" >/dev/null
           gunzip -c "${{ env.BACKUP_FILE }}" | docker exec -i pg-restore-verify \
             psql -v ON_ERROR_STOP=1 -U postgres -d restore_test >/dev/null
 
