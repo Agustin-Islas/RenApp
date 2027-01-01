@@ -30,4 +30,6 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, UUID> 
     @Query("select ua.patient.id from UserAccount ua where ua.id = :userAccountId")
     Optional<UUID> findPatientIdByUserAccountId(UUID userAccountId);
 
+    Optional<UserAccount> findByPatient_Id(UUID patientId);
+
 }

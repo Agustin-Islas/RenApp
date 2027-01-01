@@ -29,6 +29,7 @@ class _PatientRegisterScreenState extends ConsumerState<PatientRegisterScreen> {
   bool _obscurePassword = true;
   DateTime _dateOfBirth = DateTime(1990);
   bool _loading = false;
+  bool _acceptedConsent = false;
 
   @override
   void dispose() {
@@ -271,6 +272,74 @@ class _PatientRegisterScreenState extends ConsumerState<PatientRegisterScreen> {
                             keyboardType: TextInputType.phone,
                             decoration: const InputDecoration(labelText: 'Celular'),
                             validator: (v) => _requiredInt(v, 'Celular'),
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          FormField<bool>(
+                            initialValue: _acceptedConsent,
+                            validator: (value) {
+                              if (value != true) {
+                                return 'Debés aceptar el consentimiento y el aviso clínico para registrarte.';
+                              }
+                              return null;
+                            },
+                            builder: (field) => Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  decoration: BoxDecoration(
+                                    color: scheme.surfaceContainerHighest.withValues(alpha: 0.35),
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                      color: field.hasError
+                                          ? scheme.error
+                                          : scheme.outlineVariant.withValues(alpha: 0.5),
+                                    ),
+                                  ),
+                                  child: CheckboxListTile(
+                                    value: _acceptedConsent,
+                                    controlAffinity: ListTileControlAffinity.leading,
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: AppSpacing.sm,
+                                      vertical: AppSpacing.xs,
+                                    ),
+                                    onChanged: _loading
+                                        ? null
+                                        : (checked) {
+                                            final next = checked ?? false;
+                                            setState(() => _acceptedConsent = next);
+                                            field.didChange(next);
+                                          },
+                                    title: Text(
+                                      'Consentimiento y aviso clínico',
+                                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                    ),
+                                    subtitle: Text(
+                                      'Entiendo que RenApp es una herramienta de registro domiciliario y no reemplaza la atención médica ni atiende emergencias. Autorizo el tratamiento de mis datos de salud para seguimiento en diálisis peritoneal (Leyes 25.326 y 26.529), sabiendo que puedo desvincular a mi médico en cualquier momento.',
+                                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                            color: scheme.onSurfaceVariant,
+                                            height: 1.35,
+                                          ),
+                                    ),
+                                  ),
+                                ),
+                                if (field.hasError) ...[
+                                  const SizedBox(height: AppSpacing.xs),
+                                  Padding(
+                                    padding: const EdgeInsets.only(left: AppSpacing.sm),
+                                    child: Text(
+                                      field.errorText!,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: scheme.error,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
                           ),
                           const SizedBox(height: AppSpacing.xl),
                           SizedBox(

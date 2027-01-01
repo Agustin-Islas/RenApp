@@ -71,9 +71,11 @@ public class InvitationController {
         return ResponseEntity.ok(invitationService.rejectInvitation(invitationId, patientId));
     }
 
+    @PreAuthorize("@authz.isPatient() or @authz.isDoctorOrAdmin()")
     @PostMapping("/{invitationId}/revoke")
     public ResponseEntity<Void> revokeAccess(@PathVariable UUID invitationId, Authentication auth) {
-        // ... (Para revocar necesitamos doctorId y patientId. El endpoint puede cambiar según quién revoca).
-        return ResponseEntity.ok().build();
+        UUID authId = UUID.fromString(auth.getName());
+        invitationService.revokeByInvitation(invitationId, authId);
+        return ResponseEntity.noContent().build();
     }
 }

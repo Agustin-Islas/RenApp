@@ -136,7 +136,7 @@ class ObservationsTimelinePanel extends StatelessWidget {
                   Row(
                     children: [
                       _buildInfoCol(context, 'Hora', displayHour),
-                      _buildInfoCol(context, 'Bolsa', 'N° ${session.bag ?? '-'}'),
+                      _buildInfoCol(context, 'Cambio', 'N° ${session.bag ?? '-'}'),
                       _buildInfoCol(context, 'Concentración', '${session.concentration ?? '-'}%', alignment: CrossAxisAlignment.end),
                     ],
                   ),

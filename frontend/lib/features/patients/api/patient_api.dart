@@ -191,4 +191,14 @@ class PatientApi {
           : AppException.fromDio(e);
     }
   }
+
+  Future<void> unlinkDoctor(String doctorId) async {
+    try {
+      await dioClient.dio.delete('/api/patients/me/doctors/$doctorId');
+    } on DioException catch (e) {
+      throw e.error is AppException
+          ? e.error as AppException
+          : AppException.fromDio(e);
+    }
+  }
 }

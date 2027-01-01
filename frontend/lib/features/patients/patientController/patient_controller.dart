@@ -138,6 +138,10 @@ class PatientController {
     );
   }
 
+  Future<void> unlinkDoctor(String doctorId) {
+    return patientApi.unlinkDoctor(doctorId);
+  }
+
   Map<String, dynamic> _sessionBody({
     required DateTime date,
     required TimeOfDay hour,

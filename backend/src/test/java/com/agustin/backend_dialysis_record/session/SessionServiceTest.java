@@ -377,6 +377,39 @@ class SessionServiceTest {
     }
 
     // ═══════════════════════════════════════════════════════
+    // Clasificación léxica de severidad
+    // ═══════════════════════════════════════════════════════
+
+    @Nested
+    @DisplayName("Clasificación de severidad en observaciones")
+    class ClasificacionSeveridad {
+
+        @Test
+        @DisplayName("Detecta términos críticos con acentos o mayúsculas (Nivel 1)")
+        void detectaCriticosConAcentos() {
+            Session s1 = new Session(LocalDate.of(2025, 7, 15), LocalTime.of(12, 0), 1, 1.5f, 1500, 1500, "Sospecha de Infección y turbidez");
+            s1.prePersist();
+            assertEquals(1, s1.getSeverityLevel());
+        }
+
+        @Test
+        @DisplayName("Detecta términos mecánicos con acentos y nuevos términos (Nivel 2)")
+        void detectaMecanicosConAcentos() {
+            Session s2 = new Session(LocalDate.of(2025, 7, 15), LocalTime.of(12, 0), 1, 1.5f, 1500, 1500, "Se observó coágulo, fibrina y tapón");
+            s2.prePersist();
+            assertEquals(2, s2.getSeverityLevel());
+        }
+
+        @Test
+        @DisplayName("Observación sin alertas o vacía retorna Nivel 3")
+        void observacionNormalRetornaNivel3() {
+            Session s3 = new Session(LocalDate.of(2025, 7, 15), LocalTime.of(12, 0), 1, 1.5f, 1500, 1500, "Todo normal");
+            s3.prePersist();
+            assertEquals(3, s3.getSeverityLevel());
+        }
+    }
+
+    // ═══════════════════════════════════════════════════════
     // Helpers
     // ═══════════════════════════════════════════════════════
 

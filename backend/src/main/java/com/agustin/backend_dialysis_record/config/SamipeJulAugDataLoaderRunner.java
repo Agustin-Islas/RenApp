@@ -8,6 +8,8 @@ import com.agustin.backend_dialysis_record.repository.UserAccountRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,6 +33,8 @@ import java.util.*;
  * - Jornada clínica: hora antes de 02:00 pertenece al día anterior
  */
 @Component
+@Profile({"dev", "local"})
+@ConditionalOnProperty(name = "app.seed.samipe.enabled", havingValue = "true")
 public class SamipeJulAugDataLoaderRunner implements CommandLineRunner {
 
     private static final Logger log = LoggerFactory.getLogger(SamipeJulAugDataLoaderRunner.class);

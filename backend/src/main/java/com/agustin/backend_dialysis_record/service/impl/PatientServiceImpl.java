@@ -1,18 +1,28 @@
 package com.agustin.backend_dialysis_record.service.impl;
 
+import com.agustin.backend_dialysis_record.dto.LinkedDoctorDto;
 import com.agustin.backend_dialysis_record.dto.PatientDto;
 import com.agustin.backend_dialysis_record.dto.PatientMeDto;
 import com.agustin.backend_dialysis_record.mapper.PatientMapper;
+import com.agustin.backend_dialysis_record.model.DoctorPatientAccess;
+import com.agustin.backend_dialysis_record.model.InvitationStatus;
+import com.agustin.backend_dialysis_record.model.LinkAudit;
+import com.agustin.backend_dialysis_record.model.LinkAuditAction;
 import com.agustin.backend_dialysis_record.model.Patient;
+import com.agustin.backend_dialysis_record.model.PatientInvitation;
 import com.agustin.backend_dialysis_record.model.Session;
 import com.agustin.backend_dialysis_record.model.auth.UserAccount;
 import com.agustin.backend_dialysis_record.repository.DoctorPatientAccessRepository;
+import com.agustin.backend_dialysis_record.repository.LinkAuditRepository;
+import com.agustin.backend_dialysis_record.repository.PatientInvitationRepository;
 import com.agustin.backend_dialysis_record.repository.PatientRepository;
 import com.agustin.backend_dialysis_record.repository.UserAccountRepository;
 import com.agustin.backend_dialysis_record.service.PatientService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.HashSet;
 import java.util.List;
@@ -27,14 +37,18 @@ public class PatientServiceImpl implements PatientService {
     private final PatientRepository patientRepository;
     private final UserAccountRepository userAccountRepository;
     private final DoctorPatientAccessRepository doctorPatientAccessRepository;
+    private final PatientInvitationRepository patientInvitationRepository;
+    private final LinkAuditRepository linkAuditRepository;
     private final PatientMapper patientMapper;
     private final SessionServiceImpl sessionService;
 
     @Autowired
-    public PatientServiceImpl(PatientRepository patientRepository, UserAccountRepository userAccountRepository, DoctorPatientAccessRepository doctorPatientAccessRepository, PatientMapper patientMapper, SessionServiceImpl sessionService) {
+    public PatientServiceImpl(PatientRepository patientRepository, UserAccountRepository userAccountRepository, DoctorPatientAccessRepository doctorPatientAccessRepository, PatientInvitationRepository patientInvitationRepository, LinkAuditRepository linkAuditRepository, PatientMapper patientMapper, SessionServiceImpl sessionService) {
         this.patientRepository = patientRepository;
         this.userAccountRepository = userAccountRepository;
         this.doctorPatientAccessRepository = doctorPatientAccessRepository;
+        this.patientInvitationRepository = patientInvitationRepository;
+        this.linkAuditRepository = linkAuditRepository;
         this.patientMapper = patientMapper;
         this.sessionService = sessionService;
     }
@@ -148,9 +162,49 @@ public class PatientServiceImpl implements PatientService {
                 .map(a -> a.getDoctor().getName() + " " + a.getDoctor().getSurname())
                 .collect(java.util.stream.Collectors.joining(", "));
             dto.setDoctorName(names);
+            dto.setLinkedDoctors(accesses.stream()
+                .map(a -> new LinkedDoctorDto(
+                    a.getDoctor().getId(),
+                    a.getDoctor().getName(),
+                    a.getDoctor().getSurname()
+                ))
+                .toList());
         }
 
         return dto;
+    }
+
+    @Override
+    public void unlinkDoctor(UUID authId, UUID doctorId) {
+        UserAccount ua = userAccountRepository.findByAuthId(authId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Account non exist"));
+
+        UUID patientId = userAccountRepository.findPatientIdByUserAccountId(ua.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Patient not linked to this account"));
+
+        DoctorPatientAccess access = doctorPatientAccessRepository.findByDoctorIdAndPatientId(doctorId, patientId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Vínculo con médico no encontrado"));
+
+        doctorPatientAccessRepository.delete(access);
+
+        List<PatientInvitation> acceptedInvitations = patientInvitationRepository.findByPatientId(patientId).stream()
+                .filter(inv -> inv.getDoctor() != null
+                        && inv.getDoctor().getId().equals(doctorId)
+                        && inv.getStatus() == InvitationStatus.ACCEPTED)
+                .toList();
+
+        for (PatientInvitation inv : acceptedInvitations) {
+            inv.setStatus(InvitationStatus.REVOKED);
+            patientInvitationRepository.save(inv);
+        }
+
+        LinkAudit audit = new LinkAudit();
+        audit.setAction(LinkAuditAction.ACCESS_REVOKED);
+        audit.setActorId(patientId);
+        if (!acceptedInvitations.isEmpty()) {
+            audit.setInvitation(acceptedInvitations.get(0));
+        }
+        linkAuditRepository.save(audit);
     }
 
     private void validateCustomConcentrations(List<Float> values) {

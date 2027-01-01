@@ -1,3 +1,32 @@
+class LinkedDoctorInfo {
+  final String id;
+  final String name;
+  final String surname;
+
+  const LinkedDoctorInfo({
+    required this.id,
+    required this.name,
+    required this.surname,
+  });
+
+  String get fullName {
+    final joined = '$name $surname'.trim();
+    return joined.isEmpty ? 'Médico asociado' : joined;
+  }
+
+  factory LinkedDoctorInfo.fromJson(Map<String, dynamic> json) {
+    return LinkedDoctorInfo(
+      id: (json['id'] ?? '').toString(),
+      name: (json['name'] ?? '').toString(),
+      surname: (json['surname'] ?? '').toString(),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {'id': id, 'name': name, 'surname': surname};
+  }
+}
+
 class MeResponse {
   final String? id;
   final String? email;
@@ -13,6 +42,7 @@ class MeResponse {
   final int? patientCount;
   final List<String> patientIds;
   final List<double> customConcentrations;
+  final List<LinkedDoctorInfo> linkedDoctors;
 
   MeResponse({
     required this.role,
@@ -29,11 +59,13 @@ class MeResponse {
     this.patientCount,
     this.patientIds = const [],
     this.customConcentrations = const [],
+    this.linkedDoctors = const [],
   });
 
   factory MeResponse.fromJson(Map<String, dynamic> json) {
     final rawPatientIds = json['patientIds'];
     final rawCustomConcentrations = json['customConcentrations'];
+    final rawLinkedDoctors = json['linkedDoctors'];
     return MeResponse(
       role: (json['role'] ?? '').toString(),
       id: json['id']?.toString(),
@@ -52,6 +84,13 @@ class MeResponse {
           : const [],
       customConcentrations: rawCustomConcentrations is List
           ? rawCustomConcentrations.map(_toDouble).whereType<double>().toList()
+          : const [],
+      linkedDoctors: rawLinkedDoctors is List
+          ? rawLinkedDoctors
+                .whereType<Map<String, dynamic>>()
+                .map(LinkedDoctorInfo.fromJson)
+                .where((d) => d.id.isNotEmpty)
+                .toList()
           : const [],
     );
   }
@@ -85,6 +124,7 @@ class MeResponse {
       'patientCount': patientCount,
       'patientIds': patientIds,
       'customConcentrations': customConcentrations,
+      'linkedDoctors': linkedDoctors.map((d) => d.toJson()).toList(),
     };
   }
 }

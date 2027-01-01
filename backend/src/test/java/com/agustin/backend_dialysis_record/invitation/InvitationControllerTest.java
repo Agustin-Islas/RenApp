@@ -20,6 +20,7 @@ import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -73,5 +74,18 @@ public class InvitationControllerTest {
                         .content(objectMapper.writeValueAsString(requestDto)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.patientEmail").value("patient@example.com"));
+    }
+
+    @Test
+    @WithMockUser(username = "123e4567-e89b-12d3-a456-426614174000", roles = "PATIENT")
+    void testRevokeInvitation_Returns204() throws Exception {
+        UUID authId = UUID.fromString("123e4567-e89b-12d3-a456-426614174000");
+        UUID invId = UUID.randomUUID();
+
+        mockMvc.perform(post("/api/invitations/" + invId + "/revoke")
+                        .with(csrf()))
+                .andExpect(status().isNoContent());
+
+        verify(invitationService).revokeByInvitation(invId, authId);
     }
 }

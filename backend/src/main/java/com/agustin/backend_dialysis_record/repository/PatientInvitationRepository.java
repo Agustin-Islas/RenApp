@@ -9,6 +9,7 @@ import java.util.UUID;
 public interface PatientInvitationRepository extends JpaRepository<PatientInvitation, UUID> {
     List<PatientInvitation> findByDoctorId(UUID doctorId);
     List<PatientInvitation> findByPatientEmail(String email);
+    List<PatientInvitation> findByPatientEmailIgnoreCase(String email);
     List<PatientInvitation> findByPatientDni(Integer dni);
     List<PatientInvitation> findByPatientId(UUID patientId);
 }

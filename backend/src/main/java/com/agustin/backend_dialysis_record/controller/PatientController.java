@@ -4,6 +4,8 @@ import com.agustin.backend_dialysis_record.dto.PatientDto;
 import com.agustin.backend_dialysis_record.dto.PatientMeDto;
 import com.agustin.backend_dialysis_record.dto.SessionDto;
 import com.agustin.backend_dialysis_record.dto.SessionSummaryDto;
+import com.agustin.backend_dialysis_record.model.auth.UserAccount;
+import com.agustin.backend_dialysis_record.model.auth.UserRole;
 import com.agustin.backend_dialysis_record.service.PatientService;
 import com.agustin.backend_dialysis_record.service.SessionService;
 import com.agustin.backend_dialysis_record.repository.UserAccountRepository;
@@ -56,16 +58,25 @@ public class PatientController {
         return ResponseEntity.ok(patientService.getMyPatient(authId));
     }
 
-    // Listar pacientes: solo doctores (filtra por vinculación M-N)
+    @PreAuthorize("@authz.isPatient()")
+    @DeleteMapping("/me/doctors/{doctorId}")
+    public ResponseEntity<Void> unlinkDoctor(Authentication auth, @PathVariable UUID doctorId) {
+        UUID authId = UUID.fromString(auth.getName());
+        patientService.unlinkDoctor(authId, doctorId);
+        return ResponseEntity.noContent().build();
+    }
+
+    // Listar pacientes: doctores ven sus asociados; ADMIN ve todos
     @PreAuthorize("@authz.isDoctorOrAdmin()")
     @GetMapping
     public ResponseEntity<List<PatientDto>> getAllPatients(Authentication auth) {
         UUID authId = UUID.fromString(auth.getName());
-        UUID userAccountId = userAccountRepository.findByAuthId(authId).orElseThrow().getId();
-        
-        // TODO: si es ADMIN debería ver todos, pero ahora asume rol Doctor
-        UUID doctorId = userAccountRepository.findDoctorIdByUserAccountId(userAccountId).orElseThrow();
-        
+        UserAccount ua = userAccountRepository.findByAuthId(authId).orElseThrow();
+        if (ua.getRole() == UserRole.ADMIN) {
+            return ResponseEntity.ok(patientService.findAll());
+        }
+
+        UUID doctorId = userAccountRepository.findDoctorIdByUserAccountId(ua.getId()).orElseThrow();
         List<PatientDto> patients = patientService.findPatientsByDoctor(doctorId);
         return ResponseEntity.ok(patients);
     }

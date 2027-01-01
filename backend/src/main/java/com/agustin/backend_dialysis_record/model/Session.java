@@ -7,8 +7,10 @@ import lombok.Setter;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.SQLRestriction;
 
+import java.text.Normalizer;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.Locale;
 import java.util.UUID;
 
 @Entity
@@ -38,6 +40,7 @@ public class Session {
     private int infusion;
     private int drainage;
     private int partial;
+    @Column(length = 500)
     private String observations;
     
     @Column(name = "severity_level")
@@ -90,29 +93,42 @@ public class Session {
             this.severityLevel = 3;
             return;
         }
-        
-        String obs = this.observations.toLowerCase();
-        
-        // Nivel 1: Crítico / Infección (Rojo)
-        String[] level1Keywords = {"turbio", "sangre", "rojo", "fiebre", "pus", "caliente", "infeccion", "sucio", "niebla", "supura"};
+
+        String obs = normalizeForKeywordMatch(this.observations);
+
+        // Nivel 1: Crítico / Sospecha de infección (Rojo)
+        String[] level1Keywords = {
+                "turbio", "turbia", "turbidez", "sangre", "rojo", "roja",
+                "fiebre", "pus", "caliente", "infeccion", "sucio", "sucia",
+                "niebla", "supura"
+        };
         for (String keyword : level1Keywords) {
             if (obs.contains(keyword)) {
                 this.severityLevel = 1;
                 return;
             }
         }
-        
+
         // Nivel 2: Mecánico / Advertencia (Amarillo)
-        String[] level2Keywords = {"dolor", "duele", "mareo", "lento", "tapado", "fuga", "molestia", "tirón", "espeso", "obstruido"};
+        String[] level2Keywords = {
+                "dolor", "duele", "mareo", "lento", "tapado", "tapon",
+                "fuga", "molestia", "tiron", "espeso", "obstruido",
+                "fibrina", "coagulo"
+        };
         for (String keyword : level2Keywords) {
             if (obs.contains(keyword)) {
                 this.severityLevel = 2;
                 return;
             }
         }
-        
+
         // Nivel 3: Informativo (Azul/Gris)
         this.severityLevel = 3;
+    }
+
+    private static String normalizeForKeywordMatch(String raw) {
+        String normalized = Normalizer.normalize(raw, Normalizer.Form.NFD);
+        return normalized.replaceAll("\\p{M}+", "").toLowerCase(Locale.ROOT);
     }
 
     @PreUpdate

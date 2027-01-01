@@ -23,4 +23,6 @@ public interface PatientService {
 
     @Nullable
     PatientMeDto getMyPatient(UUID userAccountId);
+
+    void unlinkDoctor(UUID patientAuthId, UUID doctorId);
 }

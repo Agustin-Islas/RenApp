@@ -4,6 +4,8 @@ import com.agustin.backend_dialysis_record.controller.PatientController;
 import com.agustin.backend_dialysis_record.controller.DoctorController;
 import com.agustin.backend_dialysis_record.controller.SessionController;
 import com.agustin.backend_dialysis_record.controller.PingController;
+import com.agustin.backend_dialysis_record.model.auth.UserAccount;
+import com.agustin.backend_dialysis_record.model.auth.UserRole;
 import com.agustin.backend_dialysis_record.repository.UserAccountRepository;
 import com.agustin.backend_dialysis_record.security.authorization.AuthzService;
 import com.agustin.backend_dialysis_record.service.DoctorService;
@@ -21,9 +23,15 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import com.agustin.backend_dialysis_record.security.SecurityConfig;
 
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -57,7 +65,7 @@ class EndpointProtectionTest {
     private DoctorService doctorService;
     @MockitoBean
     private UserAccountRepository userAccountRepository;
-    @MockitoBean
+    @MockitoBean(name = "authz")
     private AuthzService authzService;
     @MockitoBean
     private JwtDecoder jwtDecoder;
@@ -147,6 +155,52 @@ class EndpointProtectionTest {
 
             mockMvc.perform(get("/api/sessions")
                             .with(jwt().jwt(j -> j.subject("123e4567-e89b-12d3-a456-426614174000"))))
+                    .andExpect(status().isForbidden());
+        }
+
+        @Test
+        @DisplayName("ADMIN — GET /api/patients retorna todos los pacientes sin requerir doctorId")
+        void adminListaTodosLosPacientes_retorna200() throws Exception {
+            UUID authId = UUID.fromString("123e4567-e89b-12d3-a456-426614174000");
+            UserAccount adminUa = new UserAccount();
+            adminUa.setId(UUID.randomUUID());
+            adminUa.setAuthId(authId);
+            adminUa.setRole(UserRole.ADMIN);
+
+            when(authzService.isDoctorOrAdmin()).thenReturn(true);
+            when(userAccountRepository.findByAuthId(authId)).thenReturn(Optional.of(adminUa));
+            when(patientService.findAll()).thenReturn(List.of());
+
+            mockMvc.perform(get("/api/patients")
+                            .with(jwt().jwt(j -> j.subject(authId.toString()))))
+                    .andExpect(status().isOk());
+
+            verify(patientService).findAll();
+        }
+
+        @Test
+        @DisplayName("PATIENT — DELETE /api/patients/me/doctors/{doctorId} desvincula al médico")
+        void pacienteDesvinculaMedico_retorna204() throws Exception {
+            UUID authId = UUID.fromString("123e4567-e89b-12d3-a456-426614174000");
+            UUID doctorId = UUID.fromString("223e4567-e89b-12d3-a456-426614174000");
+            when(authzService.isPatient()).thenReturn(true);
+
+            mockMvc.perform(delete("/api/patients/me/doctors/" + doctorId)
+                            .with(jwt().jwt(j -> j.subject(authId.toString()))))
+                    .andExpect(status().isNoContent());
+
+            verify(patientService).unlinkDoctor(authId, doctorId);
+        }
+
+        @Test
+        @DisplayName("DOCTOR/ADMIN — DELETE /api/patients/me/doctors/{doctorId} sin rol PATIENT → 403")
+        void noPacienteDesvinculaMedico_retorna403() throws Exception {
+            UUID authId = UUID.fromString("123e4567-e89b-12d3-a456-426614174000");
+            UUID doctorId = UUID.fromString("223e4567-e89b-12d3-a456-426614174000");
+            when(authzService.isPatient()).thenReturn(false);
+
+            mockMvc.perform(delete("/api/patients/me/doctors/" + doctorId)
+                            .with(jwt().jwt(j -> j.subject(authId.toString()))))
                     .andExpect(status().isForbidden());
         }
     }

@@ -13,14 +13,14 @@ public_landing_v2/
 └── PLAN.md             ← Este documento de especificación
 ```
 
-### Recursos Reutilizados (desde `../public_landing/`):
-- Logo: `../public_landing/logo.webp`
-- Favicon: `../public_landing/favicon.webp`
+### Recursos Autocontenidos (en `./`):
+- Logo: `./logo.webp`
+- Favicon: `./favicon.webp`
 - Mockups:
-  - `../public_landing/mockup/doctor_detalles_paciente_completa.webp` (Panel clínico)
-  - `../public_landing/mockup/patient_hoy_principal.webp` (Pantalla paciente)
-  - `../public_landing/mockup/patient_hoy_nuevo_cambio.webp` (Nuevo recambio)
-  - `../public_landing/mockup/reporte_mensual.webp` (Reporte PDF mensual)
+  - `./mockup/doctor_detalles_paciente_completa.webp` (Panel clínico)
+  - `./mockup/patient_hoy_principal.webp` (Pantalla paciente)
+  - `./mockup/patient_hoy_nuevo_cambio.webp` (Nuevo recambio)
+  - `./mockup/reporte_mensual.webp` (Reporte PDF mensual)
 
 ---
 
@@ -44,9 +44,9 @@ public_landing_v2/
 3. **Franja de Impacto Clínico (Curtain Start):** Métricas comprobadas en tesis (UNS 2026): −50.6% tiempo de carga, 0.0% errores de cálculo, 16× velocidad en UF semanal y reporte en 1 clic.
 4. **Por qué RenApp (3 Ejes Clave):** Cálculo automático, seguimiento continuo y reportes sin pérdidas.
 5. **Experiencia Dual (Selector de Pestañas):**
-   - **Para Pacientes:** Carga en 30 segundos, código cromático de dextrosa (1.5%, 2.3%, 4.25%) y jornada clínica inteligente (corte 05:00 AM).
+   - **Para Pacientes:** Carga en 30 segundos, código cromático de dextrosa (1.5%, 2.3%, 4.25%) y jornada clínica inteligente (corte 02:00 AM).
    - **Para Nefrólogos:** Matriz semanal semántica (UF vs retención), análisis de glucosa, triaje de observaciones de 3 niveles y vinculación voluntaria.
-6. **Reportes Oficiales en PDF:** Formato Mes Calendario (hospitalario tradicional) y Cuatrisemanal (bloques de 7 días para Kt/V).
+6. **Reportes Oficiales en PDF:** Formato Mes Calendario (hospitalario tradicional) y Rango Personalizado (bloques de 7 días hasta 90 días para Kt/V).
 7. **Seguridad y Confidencialidad:** Marco de Leyes 25.326 y 26.529, consentimiento voluntario del paciente y resguardo continuo.
 8. **Preguntas Frecuentes (FAQ):** 4 preguntas esenciales explicadas con brevedad y claridad en formato acordeón.
 9. **CTA Final + Footer:** Enlaces de contacto, soporte, copyright y aviso clínico médico legal.

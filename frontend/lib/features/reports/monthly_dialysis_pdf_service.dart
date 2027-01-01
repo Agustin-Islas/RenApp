@@ -205,7 +205,7 @@ class MonthlyDialysisPdfService {
       children: [
         _headerBox('Fecha', width: 58),
         _headerBox('Hora', width: 40),
-        _headerBox('Bolsa', width: 42),
+        _headerBox('Cambio', width: 42),
         _headerBox('Concentración', width: 74),
         _headerBox('Infusión', width: 58),
         _headerBox('Drenaje', width: 58),

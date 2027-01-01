@@ -1,0 +1,88 @@
+name: Supabase Daily Backup
+
+on:
+  schedule:
+    # Se ejecuta todos los días a las 3:00 AM UTC
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+jobs:
+  backup-to-b2:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Generar nombres de archivos
+        run: |
+          TS=$(date +'%Y-%m-%d_%H%M%S')
+          echo "SQL_FILE=backup_supabase_${TS}.sql" >> "$GITHUB_ENV"
+          echo "BACKUP_FILE=backup_supabase_${TS}.sql.gz" >> "$GITHUB_ENV"
+
+      - name: Dump de esquema public (PostgreSQL 17, IPv4 Session Pooler)
+        env:
+          PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          DB_HOST: ${{ secrets.SUPABASE_DB_HOST }}
+          DB_USER: ${{ secrets.SUPABASE_DB_USER }}
+        run: |
+          set -euo pipefail
+          docker run --rm \
+            -e PGPASSWORD \
+            -v "${{ github.workspace }}:/backup" \
+            postgres:17 \
+            pg_dump \
+              -h "$DB_HOST" \
+              -U "$DB_USER" \
+              -d postgres \
+              -p 5432 \
+              --schema=public \
+              --no-owner \
+              --no-acl \
+              -f "/backup/${{ env.SQL_FILE }}"
+
+          test -s "${{ env.SQL_FILE }}"
+          SQL_BYTES=$(wc -c < "${{ env.SQL_FILE }}")
+          echo "Dump generado: ${SQL_BYTES} bytes"
+          if [ "$SQL_BYTES" -lt 1024 ]; then
+            echo "Error: dump sospechosamente pequeño (${SQL_BYTES} bytes)"
+            exit 1
+          fi
+          gzip -c "${{ env.SQL_FILE }}" > "${{ env.BACKUP_FILE }}"
+
+      - name: Verificar restauración en PostgreSQL 17 aislado
+        run: |
+          set -euo pipefail
+          docker run -d --name pg-restore-verify \
+            -e POSTGRES_PASSWORD=verify_pass \
+            -e POSTGRES_DB=restore_test \
+            postgres:17
+
+          trap 'docker rm -f pg-restore-verify >/dev/null 2>&1 || true' EXIT
+
+          for i in $(seq 1 30); do
+            if docker exec pg-restore-verify pg_isready -U postgres -d restore_test >/dev/null 2>&1; then
+              break
+            fi
+            sleep 1
+          done
+
+          gunzip -c "${{ env.BACKUP_FILE }}" | docker exec -i pg-restore-verify \
+            psql -v ON_ERROR_STOP=1 -U postgres -d restore_test >/dev/null
+
+          SESSION_COUNT=$(docker exec pg-restore-verify \
+            psql -tAc "SELECT count(*) FROM public.session;" -U postgres -d restore_test)
+          USER_COUNT=$(docker exec pg-restore-verify \
+            psql -tAc "SELECT count(*) FROM public.user_account;" -U postgres -d restore_test)
+
+          echo "Restauración verificada: session=${SESSION_COUNT}, user_account=${USER_COUNT}"
+          if [ "${SESSION_COUNT:-0}" -le 0 ] || [ "${USER_COUNT:-0}" -le 0 ]; then
+            echo "Error: tablas restauradas vacías o inválidas"
+            exit 1
+          fi
+
+      - name: Subir el archivo verificado a Backblaze B2
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.B2_APP_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.B2_APP_KEY }}
+          B2_ENDPOINT: ${{ secrets.B2_ENDPOINT }}
+          B2_BUCKET: ${{ secrets.B2_BUCKET_NAME }}
+        run: |
+          set -euo pipefail
+          aws s3 cp "${{ env.BACKUP_FILE }}" "s3://${B2_BUCKET}/backups/${{ env.BACKUP_FILE }}" --endpoint-url "$B2_ENDPOINT"

@@ -180,7 +180,7 @@ class SessionExpansionCard extends StatelessWidget {
             ),
           ],
           const SizedBox(height: 8),
-          _DetailRow(label: 'Bolsa', value: _bag(session.bag)),
+          _DetailRow(label: 'Cambio', value: _bag(session.bag)),
           _DetailRow(
             label: 'Concentracion',
             value: _conc(session.concentration),
@@ -279,7 +279,7 @@ class SessionExpansionCard extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 450),
           child: Text(
             'Su médico necesita ver todos los recambios que usted realiza en su día antes de ir a dormir como un solo "bloque" (su Jornada Clínica).\n\n'
-            'Si usted realiza su último recambio a la madrugada (por ejemplo, a las 02:00 AM), el sistema sabrá automáticamente que pertenece a su día anterior y lo guardará ordenado junto con el resto de las bolsas de ese día.\n\n'
+            'Si usted realiza su último recambio a la madrugada (por ejemplo, a las 01:30 AM, antes del corte de las 02:00 AM), el sistema sabrá automáticamente que pertenece a su día anterior y lo guardará ordenado junto con el resto de los cambios de ese día.\n\n'
             'Usted solo asegúrese de seleccionar el día que siente que está cerrando e ingresar la hora real del reloj. Nosotros nos encargamos del resto.',
             style: TextStyle(
               fontSize: 14,

@@ -10,6 +10,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.beans.factory.annotation.Value;
@@ -36,20 +37,30 @@ public class SecurityConfig {
     @Value("classpath:supabase-jwk.json")
     private Resource jwkResource;
 
+    @Value("${app.supabase.jwks-uri:}")
+    private String jwksUri;
+
+    @Value("${app.cors.allowed-origin-patterns:http://localhost:*,http://127.0.0.1:*,http://10.0.2.2:8080,https://*.codemagic.app,https://frontend-dialysis-record-system-flutter.onrender.com,https://*.web.app,https://*.firebaseapp.com}")
+    private List<String> allowedOriginPatterns;
+
     @Bean
     public JwtDecoder jwtDecoder() throws Exception {
-        // Leemos la llave pública desde el archivo estático en resources/
+        if (jwksUri != null && !jwksUri.isBlank()) {
+            return NimbusJwtDecoder.withJwkSetUri(jwksUri.trim())
+                    .jwsAlgorithm(SignatureAlgorithm.ES256)
+                    .build();
+        }
+
+        // Fallback offline para desarrollo o tests aislados usando JWK local
         String jwkJson = new String(jwkResource.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-        
-        // Supabase JWKS root tiene un array "keys"
+
         JWKSet jwkSet = JWKSet.parse(jwkJson);
         JWKSource<SecurityContext> jwkSource = new ImmutableJWKSet<>(jwkSet);
-        
-        // Configuramos el procesador nativo de Nimbus para aceptar firmas ES256 (P-256)
+
         ConfigurableJWTProcessor<SecurityContext> jwtProcessor = new DefaultJWTProcessor<>();
         JWSKeySelector<SecurityContext> jwsKeySelector = new JWSVerificationKeySelector<>(JWSAlgorithm.ES256, jwkSource);
         jwtProcessor.setJWSKeySelector(jwsKeySelector);
-        
+
         return new NimbusJwtDecoder(jwtProcessor);
     }
 
@@ -57,15 +68,7 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
 
-        config.setAllowedOriginPatterns(List.of(
-                "http://localhost:*",
-                "http://127.0.0.1:*",
-                "http://10.0.2.2:8080",
-                "https://*.codemagic.app",
-                "https://frontend-dialysis-record-system-flutter.onrender.com",
-                "https://*.web.app",
-                "https://*.firebaseapp.com"
-        ));
+        config.setAllowedOriginPatterns(allowedOriginPatterns);
 
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
 
@@ -99,7 +102,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         // Endpoints públicos
-                        .requestMatchers("/ping", "/error", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                        .requestMatchers("/ping", "/actuator/health", "/error", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
 
                         // Rutas protegidas
                         .requestMatchers("/api/doctors/**").authenticated()

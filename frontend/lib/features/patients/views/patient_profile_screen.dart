@@ -34,6 +34,7 @@ class _PatientProfileScreenState extends ConsumerState<PatientProfileScreen> {
   bool _saving = false;
   bool _loaded = false;
   bool _isEditing = false;
+  bool _unlinking = false;
 
   @override
   void dispose() {
@@ -116,6 +117,56 @@ class _PatientProfileScreenState extends ConsumerState<PatientProfileScreen> {
       if (mounted) AppSnackBar.error(context, message);
     } finally {
       if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _unlinkDoctor(LinkedDoctorInfo doctor) async {
+    if (_unlinking) return;
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Desvincular médico'),
+        content: Text(
+          '¿Querés desvincular a ${doctor.fullName}?\n\n'
+          'Dejará de ver tus registros clínicos hasta que aceptes una nueva invitación.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(ctx).colorScheme.error,
+              foregroundColor: Theme.of(ctx).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Desvincular'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true || !mounted) return;
+
+    setState(() => _unlinking = true);
+    try {
+      await ref.read(patientControllerProvider).unlinkDoctor(doctor.id);
+      await ref.read(authStateProvider.notifier).refresh();
+      ref.invalidate(myPatientInvitationsProvider);
+      if (mounted) {
+        AppSnackBar.success(context, 'Médico desvinculado.');
+      }
+    } catch (e) {
+      if (mounted) {
+        AppSnackBar.showException(
+          context,
+          e,
+          'No se pudo desvincular al médico.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _unlinking = false);
     }
   }
 
@@ -324,11 +375,18 @@ class _PatientProfileScreenState extends ConsumerState<PatientProfileScreen> {
                             icon: PhosphorIconsRegular.envelope,
                           ),
                           const Divider(height: 1),
-                          _ReadOnlyRow(
-                            label: 'Médico',
-                            value: me.doctorName ?? 'Sin médico asociado',
-                            icon: PhosphorIconsRegular.stethoscope,
-                          ),
+                          if (me.linkedDoctors.isEmpty)
+                            _ReadOnlyRow(
+                              label: 'Médico',
+                              value: me.doctorName ?? 'Sin médico asociado',
+                              icon: PhosphorIconsRegular.stethoscope,
+                            )
+                          else
+                            _LinkedDoctorsSection(
+                              doctors: me.linkedDoctors,
+                              loading: _unlinking,
+                              onUnlink: _unlinkDoctor,
+                            ),
                         ]
                       ],
                     ),
@@ -381,6 +439,59 @@ class _PatientProfileScreenState extends ConsumerState<PatientProfileScreen> {
                               ),
                             ),
                           ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: AppSpacing.md),
+
+                // 3b. Privacidad y Aviso Clínico
+                Card(
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
+                    side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.5)),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.lg),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              PhosphorIconsRegular.shieldWarning,
+                              color: scheme.primary,
+                              size: 20,
+                            ),
+                            const SizedBox(width: AppSpacing.sm),
+                            Text(
+                              'Privacidad y Aviso Clínico',
+                              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                    color: scheme.primary,
+                                  ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        Text(
+                          'RenApp no es un canal de emergencias médicas. Ante dolor abdominal intenso, fiebre, líquido turbio o fallas en el drenaje, contactá de inmediato a tu nefrólogo o guardia médica.',
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: scheme.onSurface,
+                                fontWeight: FontWeight.w600,
+                                height: 1.4,
+                              ),
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                          'Tus datos de salud se tratan conforme a las Leyes 25.326 y 26.529. Solo los profesionales vinculados por vos pueden visualizarlos y podés desvincularlos en cualquier momento desde esta pantalla.',
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                                height: 1.4,
+                              ),
                         ),
                       ],
                     ),
@@ -661,6 +772,93 @@ class _InvitationsCard extends ConsumerWidget {
       },
       loading: () => const SizedBox.shrink(),
       error: (err, stack) => const SizedBox.shrink(),
+    );
+  }
+}
+
+class _LinkedDoctorsSection extends StatelessWidget {
+  final List<LinkedDoctorInfo> doctors;
+  final bool loading;
+  final Future<void> Function(LinkedDoctorInfo doctor) onUnlink;
+
+  const _LinkedDoctorsSection({
+    required this.doctors,
+    required this.loading,
+    required this.onUnlink,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            PhosphorIconsRegular.stethoscope,
+            color: scheme.primary,
+            size: 20,
+          ),
+          const SizedBox(width: AppSpacing.md),
+          SizedBox(
+            width: 100,
+            child: Text(
+              doctors.length == 1 ? 'Médico' : 'Médicos',
+              style: TextStyle(
+                fontSize: 14,
+                color: scheme.onSurfaceVariant,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: doctors.map((doctor) {
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      Text(
+                        doctor.fullName,
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: scheme.onSurface,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      TextButton.icon(
+                        onPressed: loading ? null : () => onUnlink(doctor),
+                        style: TextButton.styleFrom(
+                          foregroundColor: scheme.error,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        icon: const Icon(
+                          PhosphorIconsRegular.linkBreak,
+                          size: 16,
+                        ),
+                        label: const Text(
+                          'Desvincular',
+                          style: TextStyle(fontSize: 12),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
