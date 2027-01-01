@@ -51,6 +51,8 @@ public class SessionMapper implements GenericMapper<Session, SessionDto> {
         sessionDto.setPartial(session.getPartial());
         sessionDto.setObservations(session.getObservations());
         sessionDto.setSeverityLevel(session.getSeverityLevel());
+        sessionDto.setCreatedAt(session.getCreatedAt());
+        sessionDto.setUpdatedAt(session.getUpdatedAt());
         if (session.getPatient() != null) {
             sessionDto.setPatientName(session.getPatient().getName());
             sessionDto.setPatientId(session.getPatient().getId());

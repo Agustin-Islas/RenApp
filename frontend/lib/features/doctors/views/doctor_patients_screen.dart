@@ -8,6 +8,9 @@ import 'package:frontend_dialysis_record/core/router/app_router.dart';
 import 'package:frontend_dialysis_record/core/widgets/widgets.dart';
 import 'package:frontend_dialysis_record/features/auth/models/me_response.dart';
 import 'package:frontend_dialysis_record/features/doctors/providers/doctor_providers.dart';
+import 'package:frontend_dialysis_record/features/doctors/views/widgets/clinical_baseline_editor_dialog.dart';
+import 'package:frontend_dialysis_record/features/doctors/views/widgets/clinical_metric_history_dialog.dart';
+import 'package:frontend_dialysis_record/features/patients/providers/patient_providers.dart';
 
 class DoctorPatientsScreen extends ConsumerStatefulWidget {
   const DoctorPatientsScreen({super.key});
@@ -58,6 +61,81 @@ class _DoctorPatientsScreenState extends ConsumerState<DoctorPatientsScreen> {
           'No se pudo desasociar el paciente.',
         );
       }
+    }
+  }
+
+  Future<void> _openClinicalBaseline(MeResponse patient) async {
+    final id = patient.id;
+    if (id == null) return;
+    try {
+      final summary = await ref
+          .read(patientControllerProvider)
+          .getClinicalSummary(patientId: id);
+      if (!mounted) return;
+      final saved = await showClinicalBaselineEditorDialog(
+        context,
+        ref: ref,
+        patientId: id,
+        initialSummary: summary,
+        initialBrand: patient.bagBrand,
+      );
+      if (saved && mounted) {
+        ref.invalidate(doctorPatientsProvider);
+        ref.invalidate(patientClinicalSummaryProvider);
+      }
+    } catch (e) {
+      if (mounted) {
+        AppSnackBar.showException(
+          context,
+          e,
+          'No se pudo abrir la ficha clínica.',
+        );
+      }
+    }
+  }
+
+  Future<void> _openClinicalEvolution(MeResponse patient) async {
+    final id = patient.id;
+    if (id == null) return;
+    try {
+      final summary = await ref
+          .read(patientControllerProvider)
+          .getClinicalSummary(patientId: id);
+      if (!mounted) return;
+      final changed = await showClinicalMetricHistoryDialog(
+        context,
+        ref: ref,
+        patientId: id,
+        summary: summary,
+      );
+      if (changed && mounted) {
+        ref.invalidate(doctorPatientsProvider);
+        ref.invalidate(patientClinicalSummaryProvider);
+      }
+    } catch (e) {
+      if (mounted) {
+        AppSnackBar.showException(
+          context,
+          e,
+          'No se pudo cargar la evolución clínica.',
+        );
+      }
+    }
+  }
+
+  Future<void> _configureBrandAndTarget(MeResponse patient) async {
+    final id = patient.id;
+    if (id == null) return;
+    final saved = await showBagBrandAndTargetDialog(
+      context,
+      ref: ref,
+      patientId: id,
+      currentBrand: patient.bagBrand,
+      currentTargetUfMl: patient.clinicalPreview?.targetDailyUfMl,
+    );
+    if (saved && mounted) {
+      ref.invalidate(doctorPatientsProvider);
+      ref.invalidate(patientClinicalSummaryProvider);
     }
   }
 
@@ -154,6 +232,12 @@ class _DoctorPatientsScreenState extends ConsumerState<DoctorPatientsScreen> {
                                     child: _PatientCard(
                                       patient: entry.value,
                                       onRemove: () => _removePatient(entry.value),
+                                      onEditClinical: () =>
+                                          _openClinicalBaseline(entry.value),
+                                      onViewEvolution: () =>
+                                          _openClinicalEvolution(entry.value),
+                                      onConfigureBrand: () =>
+                                          _configureBrandAndTarget(entry.value),
                                       onOpen: () {
                                         context.push(
                                           AppRoutes.doctorPatientDetail
@@ -188,11 +272,17 @@ class _PatientCard extends StatelessWidget {
   final MeResponse patient;
   final VoidCallback onOpen;
   final VoidCallback onRemove;
+  final VoidCallback onEditClinical;
+  final VoidCallback onViewEvolution;
+  final VoidCallback onConfigureBrand;
 
   const _PatientCard({
     required this.patient,
     required this.onOpen,
     required this.onRemove,
+    required this.onEditClinical,
+    required this.onViewEvolution,
+    required this.onConfigureBrand,
   });
 
   @override
@@ -204,6 +294,17 @@ class _PatientCard extends StatelessWidget {
     final iName = pName.isNotEmpty ? pName[0].toUpperCase() : '';
     final iSurname = pSurname.isNotEmpty ? pSurname[0].toUpperCase() : '';
     final initials = iName + iSurname;
+    final preview = patient.clinicalPreview;
+    final previewParts = <String>[
+      patient.dni != null ? 'DNI ${patient.dni}' : (patient.id?.toString() ?? ''),
+      'Bolsas: ${patient.bagBrand.displayName}',
+      if (preview?.dryWeightKg != null)
+        'Peso ${preview!.dryWeightKg!.toStringAsFixed(1).replaceAll('.0', '')} kg',
+      if (preview?.systolicBp != null && preview?.diastolicBp != null)
+        'PA ${preview!.systolicBp}/${preview.diastolicBp}',
+      if (preview?.targetDailyUfMl != null)
+        'Meta UF ${preview!.targetDailyUfMl} ml',
+    ].where((part) => part.isNotEmpty).toList();
 
     return Card(
       child: ListTile(
@@ -223,15 +324,61 @@ class _PatientCard extends StatelessWidget {
         ),
         title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
         subtitle: Text(
-          patient.dni != null ? 'DNI: ${patient.dni}' : (patient.id?.toString() ?? ''),
+          previewParts.join(' · '),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
         ),
         trailing: PopupMenuButton<String>(
           icon: const Icon(PhosphorIconsRegular.dotsThreeVertical),
-          tooltip: 'Opciones',
+          tooltip: 'Configuración clínica',
           onSelected: (value) {
-            if (value == 'remove') onRemove();
+            switch (value) {
+              case 'edit_clinical':
+                onEditClinical();
+                break;
+              case 'view_evolution':
+                onViewEvolution();
+                break;
+              case 'configure_brand':
+                onConfigureBrand();
+                break;
+              case 'remove':
+                onRemove();
+                break;
+            }
           },
           itemBuilder: (context) => [
+            const PopupMenuItem(
+              value: 'edit_clinical',
+              child: Row(
+                children: [
+                  Icon(PhosphorIconsRegular.notePencil, size: 19),
+                  SizedBox(width: 8),
+                  Text('Cargar control / Ficha basal'),
+                ],
+              ),
+            ),
+            const PopupMenuItem(
+              value: 'view_evolution',
+              child: Row(
+                children: [
+                  Icon(PhosphorIconsRegular.chartLineUp, size: 19),
+                  SizedBox(width: 8),
+                  Text('Ver evolución clínica'),
+                ],
+              ),
+            ),
+            const PopupMenuItem(
+              value: 'configure_brand',
+              child: Row(
+                children: [
+                  Icon(PhosphorIconsRegular.slidersHorizontal, size: 19),
+                  SizedBox(width: 8),
+                  Text('Configurar marca y Meta UF'),
+                ],
+              ),
+            ),
+            const PopupMenuDivider(),
             const PopupMenuItem(
               value: 'remove',
               child: Row(

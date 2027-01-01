@@ -1,19 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:frontend_dialysis_record/core/design/design.dart';
+import 'package:frontend_dialysis_record/core/utils/bag_brand_catalog.dart';
 import 'package:frontend_dialysis_record/core/utils/concentration_formatter.dart';
 import 'package:frontend_dialysis_record/core/widgets/widgets.dart';
 
 class CustomConcentrationsEditor extends StatefulWidget {
   final List<double> initialConcentrations;
+  final BagBrand bagBrand;
 
   const CustomConcentrationsEditor({
     super.key,
     required this.initialConcentrations,
+    this.bagBrand = BagBrand.nefra,
   });
 
   static Future<List<double>?> show(
-      BuildContext context, List<double> current) {
+    BuildContext context,
+    List<double> current, {
+    BagBrand bagBrand = BagBrand.nefra,
+  }) {
     return showModalBottomSheet<List<double>>(
       context: context,
       isScrollControlled: true,
@@ -22,7 +28,10 @@ class CustomConcentrationsEditor extends StatefulWidget {
         padding: EdgeInsets.only(
           bottom: MediaQuery.of(ctx).viewInsets.bottom,
         ),
-        child: CustomConcentrationsEditor(initialConcentrations: current),
+        child: CustomConcentrationsEditor(
+          initialConcentrations: current,
+          bagBrand: bagBrand,
+        ),
       ),
     );
   }
@@ -36,8 +45,6 @@ class _CustomConcentrationsEditorState
     extends State<CustomConcentrationsEditor> {
   final _ctrl = TextEditingController();
   late List<double> _concentrations;
-
-  static const _fixedConcentrations = [1.5, 2.3, 4.25];
 
   @override
   void initState() {
@@ -72,7 +79,7 @@ class _CustomConcentrationsEditorState
       );
       return;
     }
-    if (_contains(_fixedConcentrations, rounded) ||
+    if (BagBrandCatalog.isFixedForBrand(rounded, widget.bagBrand) ||
         _contains(_concentrations, rounded)) {
       AppSnackBar.info(context, 'Esa concentración ya existe.');
       return;

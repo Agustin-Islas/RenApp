@@ -119,14 +119,32 @@ void main() {
       findsOneWidget,
     );
 
-    // 1c. Adjust end on right panel (day 2) without clearing start on left panel (day 20)
-    final rightDay2Finder = find.byKey(
-      ValueKey('panel_to_day_${today.year}_${today.month}_2'),
-    );
-    await tester.tap(rightDay2Finder);
-    await tester.pumpAndSettle();
+    // 1c. Adjust end on right panel without clearing start on left panel (day 20)
+    final fmtMonth = DateFormat('MMMM yyyy', 'es');
+    late final DateTime adjustedEnd;
+    if (today.day > 1) {
+      adjustedEnd = DateTime(today.year, today.month, today.day - 1);
+      final rightDayFinder = find.byKey(
+        ValueKey('panel_to_day_${adjustedEnd.year}_${adjustedEnd.month}_${adjustedEnd.day}'),
+      );
+      await tester.tap(rightDayFinder);
+      await tester.pumpAndSettle();
+    } else {
+      adjustedEnd = DateTime(prevMonth.year, prevMonth.month, 28);
+      await tester.tap(find.byKey(const ValueKey('dropdown_to_month')));
+      await tester.pumpAndSettle();
+      final prevLabel = fmtMonth.format(prevMonth);
+      final capPrevLabel = prevLabel[0].toUpperCase() + prevLabel.substring(1);
+      await tester.tap(find.text(capPrevLabel).last);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(
+          ValueKey('panel_to_day_${adjustedEnd.year}_${adjustedEnd.month}_28'),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
 
-    final adjustedEnd = DateTime(today.year, today.month, 2);
     final adjustedDays2 = adjustedEnd.difference(adjustedStart).inDays + 1;
     expect(
       find.text('${fmt.format(adjustedStart)} – ${fmt.format(adjustedEnd)} · $adjustedDays2 días'),
@@ -134,11 +152,10 @@ void main() {
     );
 
     // 1d. Selecting > 90 days keeps current range and displays inline warning inside the sheet
-    final threeMonthsAgo = DateTime(today.year, today.month - 3);
+    final fourMonthsAgo = DateTime(today.year, today.month - 4);
     await tester.tap(find.byKey(const ValueKey('dropdown_from_month')));
     await tester.pumpAndSettle();
-    final fmtMonth = DateFormat('MMMM yyyy', 'es');
-    final targetLabel = fmtMonth.format(threeMonthsAgo);
+    final targetLabel = fmtMonth.format(fourMonthsAgo);
     final capTargetLabel =
         targetLabel[0].toUpperCase() + targetLabel.substring(1);
     await tester.tap(find.text(capTargetLabel).last);
@@ -146,7 +163,7 @@ void main() {
 
     await tester.tap(
       find.byKey(
-        ValueKey('panel_from_day_${threeMonthsAgo.year}_${threeMonthsAgo.month}_1'),
+        ValueKey('panel_from_day_${fourMonthsAgo.year}_${fourMonthsAgo.month}_1'),
       ),
     );
     await tester.pumpAndSettle();

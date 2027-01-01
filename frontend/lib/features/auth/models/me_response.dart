@@ -1,3 +1,6 @@
+import 'package:frontend_dialysis_record/core/utils/bag_brand_catalog.dart';
+import 'package:frontend_dialysis_record/features/patients/models/patient_clinical_models.dart';
+
 class LinkedDoctorInfo {
   final String id;
   final String name;
@@ -43,6 +46,8 @@ class MeResponse {
   final List<String> patientIds;
   final List<double> customConcentrations;
   final List<LinkedDoctorInfo> linkedDoctors;
+  final BagBrand bagBrand;
+  final ClinicalPreview? clinicalPreview;
 
   MeResponse({
     required this.role,
@@ -60,12 +65,15 @@ class MeResponse {
     this.patientIds = const [],
     this.customConcentrations = const [],
     this.linkedDoctors = const [],
+    this.bagBrand = BagBrand.nefra,
+    this.clinicalPreview,
   });
 
   factory MeResponse.fromJson(Map<String, dynamic> json) {
     final rawPatientIds = json['patientIds'];
     final rawCustomConcentrations = json['customConcentrations'];
     final rawLinkedDoctors = json['linkedDoctors'];
+    final rawPreview = json['clinicalPreview'];
     return MeResponse(
       role: (json['role'] ?? '').toString(),
       id: json['id']?.toString(),
@@ -92,6 +100,10 @@ class MeResponse {
                 .where((d) => d.id.isNotEmpty)
                 .toList()
           : const [],
+      bagBrand: BagBrand.fromJson(json['bagBrand']),
+      clinicalPreview: rawPreview is Map<String, dynamic>
+          ? ClinicalPreview.fromJson(rawPreview)
+          : null,
     );
   }
 
@@ -125,6 +137,8 @@ class MeResponse {
       'patientIds': patientIds,
       'customConcentrations': customConcentrations,
       'linkedDoctors': linkedDoctors.map((d) => d.toJson()).toList(),
+      'bagBrand': bagBrand.apiValue,
+      if (clinicalPreview != null) 'clinicalPreview': clinicalPreview!.toJson(),
     };
   }
 }

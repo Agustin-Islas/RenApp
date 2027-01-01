@@ -3,6 +3,7 @@ package com.agustin.backend_dialysis_record.session;
 import com.agustin.backend_dialysis_record.dto.SessionDto;
 import com.agustin.backend_dialysis_record.dto.SessionSummaryDto;
 import com.agustin.backend_dialysis_record.mapper.SessionMapper;
+import com.agustin.backend_dialysis_record.model.BagBrand;
 import com.agustin.backend_dialysis_record.model.Patient;
 import com.agustin.backend_dialysis_record.model.Session;
 import com.agustin.backend_dialysis_record.repository.PatientRepository;
@@ -18,10 +19,15 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -59,6 +65,9 @@ class SessionServiceTest {
     private PatientRepository patientRepository;
     @Mock
     private SessionMapper sessionMapper;
+
+    @Spy
+    private Clock clock = Clock.fixed(Instant.parse("2026-12-01T15:00:00Z"), ZoneOffset.UTC);
 
     @InjectMocks
     private SessionServiceImpl sessionService;
@@ -250,6 +259,46 @@ class SessionServiceTest {
             assertNotNull(result);
         }
 
+        @Test
+        @DisplayName("Baxter acepta 2.5% y rechaza 2.3% (si no está en personalizadas)")
+        void baxterAcepta25YRechaza23() {
+            testPatient.setBagBrand(BagBrand.BAXTER);
+            SessionDto validDto = buildSessionDto(2.5f);
+            Session validEntity = buildSessionEntity(2.5f);
+
+            when(patientRepository.findById(patientId)).thenReturn(Optional.of(testPatient));
+            when(sessionMapper.toEntity(validDto)).thenReturn(validEntity);
+            when(sessionRepository.save(any(Session.class))).thenReturn(validEntity);
+            when(sessionMapper.toDto(validEntity)).thenReturn(validDto);
+
+            assertNotNull(sessionService.createForPatient(patientId, validDto));
+
+            SessionDto invalidDto = buildSessionDto(2.3f);
+            when(sessionMapper.toEntity(invalidDto)).thenReturn(buildSessionEntity(2.3f));
+            assertThrows(IllegalArgumentException.class,
+                    () -> sessionService.createForPatient(patientId, invalidDto));
+        }
+
+        @Test
+        @DisplayName("createForPatient asigna createdAt desde Clock fijo manteniendo updatedAt null")
+        void createForPatient_asignaCreatedAtDesdeClock() {
+            SessionDto dto = buildSessionDto(1.5f);
+            dto.setDate(LocalDate.of(2026, 11, 25));
+            Session entity = buildSessionEntity(1.5f);
+            entity.setId(UUID.randomUUID());
+
+            when(patientRepository.findById(patientId)).thenReturn(Optional.of(testPatient));
+            when(sessionMapper.toEntity(dto)).thenReturn(entity);
+            when(sessionRepository.save(any(Session.class))).thenReturn(entity);
+            when(sessionRepository.findById(entity.getId())).thenReturn(Optional.of(entity));
+            when(sessionMapper.toDto(entity)).thenReturn(dto);
+
+            sessionService.createForPatient(patientId, dto);
+
+            assertEquals(OffsetDateTime.now(clock), entity.getCreatedAt());
+            assertNull(entity.getUpdatedAt());
+        }
+
         /**
          * Caso de prueba: F-11
          * Evaluación: Funcional (Capítulo 6, Sección 6.2)
@@ -385,17 +434,25 @@ class SessionServiceTest {
     class ClasificacionSeveridad {
 
         @Test
-        @DisplayName("Detecta términos críticos con acentos o mayúsculas (Nivel 1)")
+        @DisplayName("Detecta términos críticos con acentos o mayúsculas y todo dolor (Nivel 1)")
         void detectaCriticosConAcentos() {
             Session s1 = new Session(LocalDate.of(2025, 7, 15), LocalTime.of(12, 0), 1, 1.5f, 1500, 1500, "Sospecha de Infección y turbidez");
             s1.prePersist();
             assertEquals(1, s1.getSeverityLevel());
+
+            Session sDolor = new Session(LocalDate.of(2025, 7, 15), LocalTime.of(12, 0), 1, 1.5f, 1500, 1500, "Dolor leve al drenar");
+            sDolor.prePersist();
+            assertEquals(1, sDolor.getSeverityLevel());
+
+            Session sEscalofr = new Session(LocalDate.of(2025, 7, 15), LocalTime.of(12, 0), 1, 1.5f, 1500, 1500, "Escalofríos y mal olor");
+            sEscalofr.prePersist();
+            assertEquals(1, sEscalofr.getSeverityLevel());
         }
 
         @Test
         @DisplayName("Detecta términos mecánicos con acentos y nuevos términos (Nivel 2)")
         void detectaMecanicosConAcentos() {
-            Session s2 = new Session(LocalDate.of(2025, 7, 15), LocalTime.of(12, 0), 1, 1.5f, 1500, 1500, "Se observó coágulo, fibrina y tapón");
+            Session s2 = new Session(LocalDate.of(2025, 7, 15), LocalTime.of(12, 0), 1, 1.5f, 1500, 1500, "Se observó coágulo, hilos de fibrina y tapón");
             s2.prePersist();
             assertEquals(2, s2.getSeverityLevel());
         }

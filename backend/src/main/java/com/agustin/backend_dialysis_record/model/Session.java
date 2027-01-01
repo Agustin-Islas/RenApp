@@ -10,6 +10,8 @@ import org.hibernate.annotations.SQLRestriction;
 import java.text.Normalizer;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -45,6 +47,12 @@ public class Session {
     
     @Column(name = "severity_level")
     private Integer severityLevel;
+
+    @Column(name = "created_at", updatable = false)
+    private OffsetDateTime createdAt;
+
+    @Column(name = "updated_at")
+    private OffsetDateTime updatedAt;
     
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "patient_id", nullable = false)
@@ -71,6 +79,7 @@ public class Session {
     @PrePersist
     public void prePersist() {
         if (id == null) id = UUID.randomUUID();
+        if (createdAt == null) createdAt = OffsetDateTime.now(ZoneOffset.UTC);
         computePartial();
         computeClinicalDate();
         computeSeverityLevel();
@@ -96,11 +105,13 @@ public class Session {
 
         String obs = normalizeForKeywordMatch(this.observations);
 
-        // Nivel 1: Crítico / Sospecha de infección (Rojo)
+        // Nivel 1: Crítico / Sospecha de infección o dolor (Rojo)
         String[] level1Keywords = {
                 "turbio", "turbia", "turbidez", "sangre", "rojo", "roja",
                 "fiebre", "pus", "caliente", "infeccion", "sucio", "sucia",
-                "niebla", "supura"
+                "niebla", "supura", "dolor", "duele", "escalofrios",
+                "vomito", "nausea", "mal olor", "fetido", "olor fuerte",
+                "hematico", "hematica", "purulento", "secrecion", "no drena nada"
         };
         for (String keyword : level1Keywords) {
             if (obs.contains(keyword)) {
@@ -111,9 +122,10 @@ public class Session {
 
         // Nivel 2: Mecánico / Advertencia (Amarillo)
         String[] level2Keywords = {
-                "dolor", "duele", "mareo", "lento", "tapado", "tapon",
-                "fuga", "molestia", "tiron", "espeso", "obstruido",
-                "fibrina", "coagulo"
+                "mareo", "lento", "tapado", "tapon", "fuga", "molestia",
+                "tiron", "espeso", "obstruido", "fibrina", "coagulo",
+                "hilos", "brida", "demora", "pinzamiento", "acodado",
+                "ardor", "picazon", "humedo"
         };
         for (String keyword : level2Keywords) {
             if (obs.contains(keyword)) {

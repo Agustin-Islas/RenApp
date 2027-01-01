@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:frontend_dialysis_record/core/utils/bag_brand_catalog.dart';
 import 'package:frontend_dialysis_record/features/auth/models/me_response.dart';
 import 'package:frontend_dialysis_record/features/patients/api/patient_api.dart';
+import 'package:frontend_dialysis_record/features/patients/models/patient_clinical_models.dart';
 import 'package:frontend_dialysis_record/features/sessions/models/session_dto.dart';
 import 'package:frontend_dialysis_record/features/sessions/models/session_summary.dart';
 
@@ -122,6 +124,7 @@ class PatientController {
     required String address,
     required int number,
     required List<double> customConcentrations,
+    BagBrand? bagBrand,
   }) {
     return patientApi.updatePatient(
       patientId: patientId,
@@ -134,12 +137,55 @@ class PatientController {
         'address': address,
         'number': number,
         'customConcentrations': customConcentrations,
+        if (bagBrand != null) 'bagBrand': bagBrand.apiValue,
       },
     );
   }
 
   Future<void> unlinkDoctor(String doctorId) {
     return patientApi.unlinkDoctor(doctorId);
+  }
+
+  Future<PatientClinicalSummary> getClinicalSummary({
+    required String patientId,
+    DateTime? asOfDate,
+  }) {
+    return patientApi.getClinicalSummary(
+      patientId: patientId,
+      asOfDate: asOfDate != null ? DateUtils.dateOnly(asOfDate) : null,
+    );
+  }
+
+  Future<PatientClinicalSummary> addClinicalEntries({
+    required String patientId,
+    BagBrand? bagBrand,
+    required List<ClinicalEntryInput> entries,
+  }) {
+    return patientApi.addClinicalEntries(
+      patientId: patientId,
+      bagBrand: bagBrand,
+      entries: entries,
+    );
+  }
+
+  Future<void> deleteClinicalEntry({
+    required String patientId,
+    required String entryId,
+  }) {
+    return patientApi.deleteClinicalEntry(
+      patientId: patientId,
+      entryId: entryId,
+    );
+  }
+
+  Future<MeResponse> updateBagBrand({
+    required String patientId,
+    required BagBrand bagBrand,
+  }) {
+    return patientApi.updateBagBrand(
+      patientId: patientId,
+      bagBrand: bagBrand,
+    );
   }
 
   Map<String, dynamic> _sessionBody({

@@ -1,7 +1,9 @@
 import 'package:dio/dio.dart';
 import 'package:frontend_dialysis_record/core/network/app_exception.dart';
 import 'package:frontend_dialysis_record/core/network/dio_client.dart';
+import 'package:frontend_dialysis_record/core/utils/bag_brand_catalog.dart';
 import 'package:frontend_dialysis_record/features/auth/models/me_response.dart';
+import 'package:frontend_dialysis_record/features/patients/models/patient_clinical_models.dart';
 import 'package:frontend_dialysis_record/features/sessions/models/session_dto.dart';
 import 'package:frontend_dialysis_record/features/sessions/models/session_summary.dart';
 
@@ -195,6 +197,78 @@ class PatientApi {
   Future<void> unlinkDoctor(String doctorId) async {
     try {
       await dioClient.dio.delete('/api/patients/me/doctors/$doctorId');
+    } on DioException catch (e) {
+      throw e.error is AppException
+          ? e.error as AppException
+          : AppException.fromDio(e);
+    }
+  }
+
+  Future<PatientClinicalSummary> getClinicalSummary({
+    required String patientId,
+    DateTime? asOfDate,
+  }) async {
+    try {
+      final res = await dioClient.dio.get(
+        '/api/patients/$patientId/clinical-entries',
+        queryParameters: asOfDate == null
+            ? null
+            : {'asOfDate': _formatDate(asOfDate)},
+      );
+      return PatientClinicalSummary.fromJson(res.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw e.error is AppException
+          ? e.error as AppException
+          : AppException.fromDio(e);
+    }
+  }
+
+  Future<PatientClinicalSummary> addClinicalEntries({
+    required String patientId,
+    BagBrand? bagBrand,
+    required List<ClinicalEntryInput> entries,
+  }) async {
+    try {
+      final res = await dioClient.dio.post(
+        '/api/patients/$patientId/clinical-entries/batch',
+        data: {
+          if (bagBrand != null) 'bagBrand': bagBrand.apiValue,
+          'entries': entries.map((e) => e.toJson()).toList(),
+        },
+      );
+      return PatientClinicalSummary.fromJson(res.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw e.error is AppException
+          ? e.error as AppException
+          : AppException.fromDio(e);
+    }
+  }
+
+  Future<void> deleteClinicalEntry({
+    required String patientId,
+    required String entryId,
+  }) async {
+    try {
+      await dioClient.dio.delete(
+        '/api/patients/$patientId/clinical-entries/$entryId',
+      );
+    } on DioException catch (e) {
+      throw e.error is AppException
+          ? e.error as AppException
+          : AppException.fromDio(e);
+    }
+  }
+
+  Future<MeResponse> updateBagBrand({
+    required String patientId,
+    required BagBrand bagBrand,
+  }) async {
+    try {
+      final res = await dioClient.dio.patch(
+        '/api/patients/$patientId/bag-brand',
+        data: {'bagBrand': bagBrand.apiValue},
+      );
+      return MeResponse.fromJson(res.data as Map<String, dynamic>);
     } on DioException catch (e) {
       throw e.error is AppException
           ? e.error as AppException

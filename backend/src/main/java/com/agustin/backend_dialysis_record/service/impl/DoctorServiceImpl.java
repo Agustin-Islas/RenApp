@@ -1,5 +1,6 @@
 package com.agustin.backend_dialysis_record.service.impl;
 
+import com.agustin.backend_dialysis_record.dto.ClinicalPreviewDto;
 import com.agustin.backend_dialysis_record.dto.DoctorDto;
 import com.agustin.backend_dialysis_record.dto.DoctorMeDto;
 import com.agustin.backend_dialysis_record.dto.PatientDto;
@@ -12,12 +13,14 @@ import com.agustin.backend_dialysis_record.repository.DoctorRepository;
 import com.agustin.backend_dialysis_record.repository.PatientRepository;
 import com.agustin.backend_dialysis_record.repository.UserAccountRepository;
 import com.agustin.backend_dialysis_record.service.DoctorService;
+import com.agustin.backend_dialysis_record.service.PatientClinicalService;
 import org.springframework.lang.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -29,17 +32,19 @@ public class DoctorServiceImpl implements DoctorService {
     private final DoctorMapper doctorMapper;
     private final PatientMapper patientMapper;
     private final PatientServiceImpl patientService;
+    private final PatientClinicalService patientClinicalService;
     private final com.agustin.backend_dialysis_record.repository.DoctorPatientAccessRepository accessRepository;
 
     @Autowired
     public DoctorServiceImpl(DoctorRepository doctorRepository, PatientRepository patientRepository, UserAccountRepository userAccountRepository, DoctorMapper doctorMapper,
-                             PatientMapper patientMapper, PatientServiceImpl patientService, com.agustin.backend_dialysis_record.repository.DoctorPatientAccessRepository accessRepository) {
+                             PatientMapper patientMapper, PatientServiceImpl patientService, PatientClinicalService patientClinicalService, com.agustin.backend_dialysis_record.repository.DoctorPatientAccessRepository accessRepository) {
         this.doctorRepository = doctorRepository;
         this.patientRepository = patientRepository;
         this.userAccountRepository = userAccountRepository;
         this.doctorMapper = doctorMapper;
         this.patientService = patientService;
         this.patientMapper = patientMapper;
+        this.patientClinicalService = patientClinicalService;
         this.accessRepository = accessRepository;
     }
 
@@ -105,9 +110,18 @@ public class DoctorServiceImpl implements DoctorService {
     @Override
     @Transactional(readOnly = true)
     public List<PatientDto> getPatientsByDoctor(UUID doctorId) {
-        return accessRepository.findByDoctorId(doctorId).stream()
+        List<PatientDto> patients = accessRepository.findByDoctorId(doctorId).stream()
                 .map(access -> patientMapper.toDto(access.getPatient()))
                 .toList();
+        if (patients.isEmpty()) {
+            return patients;
+        }
+        List<UUID> patientIds = patients.stream().map(PatientDto::getId).toList();
+        Map<UUID, ClinicalPreviewDto> previews = patientClinicalService.getClinicalPreviews(patientIds);
+        for (PatientDto patient : patients) {
+            patient.setClinicalPreview(previews.get(patient.getId()));
+        }
+        return patients;
     }
 
     @Override

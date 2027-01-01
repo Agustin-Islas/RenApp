@@ -1,19 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
+import 'package:frontend_dialysis_record/features/sessions/models/session_audit_analyzer.dart';
 import 'package:frontend_dialysis_record/features/sessions/models/session_dto.dart';
 import 'package:frontend_dialysis_record/core/design/design.dart';
+import 'package:frontend_dialysis_record/core/utils/bag_brand_catalog.dart';
 import 'package:frontend_dialysis_record/core/utils/concentration_formatter.dart';
 
 class SessionExpansionCard extends StatelessWidget {
   final SessionDto session;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
+  final bool showAuditInfo;
+  final SessionAuditResult? auditResult;
 
   const SessionExpansionCard({
     super.key,
     required this.session,
     this.onEdit,
     this.onDelete,
+    this.showAuditInfo = false,
+    this.auditResult,
   });
 
   @override
@@ -201,6 +207,13 @@ class SessionExpansionCard extends StatelessWidget {
               child: Text(session.observations!),
             ),
           ],
+          if (showAuditInfo && _hasAuditMetadata()) ...[
+            const SizedBox(height: 10),
+            _AuditMetadataLine(
+              auditResult: auditResult,
+              updatedAtRaw: session.updatedAt,
+            ),
+          ],
           if (onEdit != null || onDelete != null) ...[
             const Divider(height: 24),
             Row(
@@ -251,11 +264,13 @@ class SessionExpansionCard extends StatelessWidget {
   }
 
   Color _getConcentrationColor(double? c) {
-    if (c == null) return Colors.transparent;
-    if ((c - 1.5).abs() < 0.1) return Colors.amber.shade500;
-    if ((c - 2.3).abs() < 0.1) return Colors.green.shade500;
-    if ((c - 4.25).abs() < 0.1) return Colors.red.shade500;
-    return Colors.grey.shade400; // Otras concentraciones personalizadas
+    return BagBrandCatalog.semanticColorForConcentration(c) ??
+        Colors.grey.shade400;
+  }
+
+  bool _hasAuditMetadata() {
+    return auditResult?.createdClinical != null ||
+        (session.updatedAt != null && session.updatedAt!.trim().isNotEmpty);
   }
 
   void _showNightShiftHelpDialog(BuildContext context) {
@@ -347,6 +362,50 @@ class _DetailRow extends StatelessWidget {
           ),
           Text(value, style: const TextStyle(fontWeight: FontWeight.w700)),
         ],
+      ),
+    );
+  }
+}
+
+class _AuditMetadataLine extends StatelessWidget {
+  final SessionAuditResult? auditResult;
+  final String? updatedAtRaw;
+
+  const _AuditMetadataLine({this.auditResult, this.updatedAtRaw});
+
+  String _fmtDateTime(DateTime dt) {
+    final d = dt.day.toString().padLeft(2, '0');
+    final m = dt.month.toString().padLeft(2, '0');
+    final hh = dt.hour.toString().padLeft(2, '0');
+    final mm = dt.minute.toString().padLeft(2, '0');
+    return '$d/$m/${dt.year} $hh:$mm';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final created = auditResult?.createdClinical;
+    final parsedUpdated = updatedAtRaw == null
+        ? null
+        : DateTime.tryParse(updatedAtRaw!)
+            ?.toUtc()
+            .add(SessionAuditAnalyzer.clinicalUtcOffset);
+
+    final parts = <String>[
+      if (created != null) 'Registrado en app: ${_fmtDateTime(created)}',
+      if (parsedUpdated != null) 'Editado: ${_fmtDateTime(parsedUpdated)}',
+    ];
+    if (parts.isEmpty) return const SizedBox.shrink();
+
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Text(
+        parts.join(' · '),
+        style: TextStyle(
+          fontSize: 11,
+          color: scheme.onSurfaceVariant,
+          fontStyle: FontStyle.italic,
+        ),
       ),
     );
   }

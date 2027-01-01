@@ -111,6 +111,21 @@ public class DataMigrationRunner implements CommandLineRunner {
                 log.debug("password_hash ya es nullable o no existe: {}", e.getMessage());
             }
 
+            // Sincronización de severidad Nivel 1 para registros históricos con "dolor" / "duele" / "escalofríos" / "hemático"
+            try {
+                int severityBackfilled = jdbcTemplate.update(
+                        "UPDATE session SET severity_level = 1 " +
+                        "WHERE active = true AND (severity_level IS NULL OR severity_level <> 1) " +
+                        "AND (LOWER(observations) LIKE '%dolor%' OR LOWER(observations) LIKE '%duele%' " +
+                        "OR LOWER(observations) LIKE '%escalofr%' OR LOWER(observations) LIKE '%hematic%')"
+                );
+                if (severityBackfilled > 0) {
+                    log.info("Recalculadas {} sesiones históricas a severidad Nivel 1 (dolor/alarma)", severityBackfilled);
+                }
+            } catch (Exception e) {
+                log.debug("No se pudo recalcular severidad histórica: {}", e.getMessage());
+            }
+
         } catch (Exception e) {
             log.warn("Excepción leve durante la migración automática de datos: {}", e.getMessage());
         }

@@ -1,6 +1,7 @@
 package com.agustin.backend_dialysis_record.mapper;
 
 import com.agustin.backend_dialysis_record.dto.PatientDto;
+import com.agustin.backend_dialysis_record.model.BagBrand;
 import com.agustin.backend_dialysis_record.model.Doctor;
 import com.agustin.backend_dialysis_record.model.Patient;
 import com.agustin.backend_dialysis_record.repository.DoctorRepository;
@@ -32,6 +33,7 @@ public class PatientMapper implements GenericMapper<Patient, PatientDto> {
         patient.setDateOfBirth(patientDto.getDateOfBirth());
         patient.setAddress(patientDto.getAddress());
         patient.setNumber(patientDto.getNumber());
+        patient.setBagBrand(patientDto.getBagBrand() != null ? patientDto.getBagBrand() : BagBrand.NEFRA);
         patient.setCustomConcentrations(copyCustomConcentrations(patientDto));
         return patient;
     }
@@ -48,6 +50,7 @@ public class PatientMapper implements GenericMapper<Patient, PatientDto> {
         patientDto.setDateOfBirth(patient.getDateOfBirth());
         patientDto.setAddress(patient.getAddress());
         patientDto.setNumber(patient.getNumber());
+        patientDto.setBagBrand(patient.getBagBrand() != null ? patient.getBagBrand() : BagBrand.NEFRA);
         patientDto.setCustomConcentrations(new ArrayList<>(patient.getCustomConcentrations()));
         return patientDto;
     }
@@ -62,7 +65,10 @@ public class PatientMapper implements GenericMapper<Patient, PatientDto> {
         patient.setDateOfBirth(patientDto.getDateOfBirth());
         patient.setAddress(patientDto.getAddress());
         patient.setNumber(patientDto.getNumber());
-        
+        if (patientDto.getBagBrand() != null) {
+            patient.setBagBrand(patientDto.getBagBrand());
+        }
+
         if (patient.getCustomConcentrations() == null) {
             patient.setCustomConcentrations(new ArrayList<>());
         }

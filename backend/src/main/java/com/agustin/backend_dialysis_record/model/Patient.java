@@ -40,6 +40,10 @@ public class Patient {
     @Column(name = "concentration", nullable = false)
     private List<Float> customConcentrations = new ArrayList<>();
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "bag_brand", nullable = false, length = 20)
+    private BagBrand bagBrand = BagBrand.NEFRA;
+
     @OneToMany(mappedBy = "patient", fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Session> sessions = new ArrayList<>();
 

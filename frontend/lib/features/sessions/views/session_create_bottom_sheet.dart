@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frontend_dialysis_record/core/providers/providers.dart';
+import 'package:frontend_dialysis_record/core/utils/bag_brand_catalog.dart';
 import 'package:frontend_dialysis_record/core/utils/concentration_formatter.dart';
 import 'package:frontend_dialysis_record/features/auth/providers/auth_providers.dart';
 import 'package:frontend_dialysis_record/features/sessions/models/session_dto.dart';
@@ -33,6 +34,7 @@ class SessionCreateBottomSheet extends ConsumerStatefulWidget {
   final SessionDto? initialSession;
   final List<double> customConcentrations;
   final List<SessionDto> existingSessions;
+  final BagBrand bagBrand;
 
   const SessionCreateBottomSheet({
     super.key,
@@ -41,6 +43,7 @@ class SessionCreateBottomSheet extends ConsumerStatefulWidget {
     this.initialSession,
     this.customConcentrations = const [],
     this.existingSessions = const [],
+    this.bagBrand = BagBrand.nefra,
   });
 
   @override
@@ -70,11 +73,6 @@ class _SessionCreateBottomSheetState
   bool _loading = false;
 
   bool get _isEditing => widget.initialSession != null;
-  static const _fixedConcentrations = [
-    _ConcentrationOption(label: 'Amarillo', value: 1.5),
-    _ConcentrationOption(label: 'Verde', value: 2.3),
-    _ConcentrationOption(label: 'Rojo', value: 4.25),
-  ];
 
   bool _isSameDay(String? dateStr, DateTime target) {
     if (dateStr == null || dateStr.isEmpty) return false;
@@ -349,7 +347,9 @@ class _SessionCreateBottomSheetState
   }
 
   List<_ConcentrationOption> _concentrationOptions() {
-    final options = [..._fixedConcentrations];
+    final options = BagBrandCatalog.optionsFor(widget.bagBrand)
+        .map((o) => _ConcentrationOption(label: o.label, value: o.value))
+        .toList();
     final custom = [...widget.customConcentrations]..sort();
     for (final value in custom) {
       if (!options.any((option) => _same(option.value, value))) {

@@ -3,6 +3,7 @@ package com.agustin.backend_dialysis_record.service.impl;
 import com.agustin.backend_dialysis_record.dto.SessionDto;
 import com.agustin.backend_dialysis_record.dto.SessionSummaryDto;
 import com.agustin.backend_dialysis_record.mapper.SessionMapper;
+import com.agustin.backend_dialysis_record.model.BagBrand;
 import com.agustin.backend_dialysis_record.model.Patient;
 import com.agustin.backend_dialysis_record.model.Session;
 import com.agustin.backend_dialysis_record.repository.PatientRepository;
@@ -12,7 +13,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -20,17 +23,21 @@ import java.util.UUID;
 @Service
 @Transactional
 public class SessionServiceImpl implements SessionService {
-    private static final Set<Float> FIXED_CONCENTRATIONS = Set.of(1.5f, 2.3f, 4.25f);
-
     private final SessionRepository sessionRepository;
     private final PatientRepository patientRepository;
     private final SessionMapper sessionMapper;
+    private final Clock clock;
+
+    public SessionServiceImpl(SessionRepository sessionRepository, PatientRepository patientRepository, SessionMapper sessionMapper) {
+        this(sessionRepository, patientRepository, sessionMapper, Clock.systemUTC());
+    }
 
     @Autowired
-    public SessionServiceImpl(SessionRepository sessionRepository, PatientRepository patientRepository, SessionMapper sessionMapper) {
+    public SessionServiceImpl(SessionRepository sessionRepository, PatientRepository patientRepository, SessionMapper sessionMapper, Clock clock) {
         this.sessionRepository = sessionRepository;
         this.patientRepository = patientRepository;
         this.sessionMapper = sessionMapper;
+        this.clock = clock;
     }
 
     @Override
@@ -51,6 +58,7 @@ public class SessionServiceImpl implements SessionService {
     @Override
     public SessionDto create(SessionDto sessionDto) {
         Session session = sessionMapper.toEntity(sessionDto);
+        session.setCreatedAt(OffsetDateTime.now(clock));
         session.computeClinicalDate();
         session = sessionRepository.save(session);
         
@@ -74,6 +82,7 @@ public class SessionServiceImpl implements SessionService {
         
         validateConcentrationForPatient(session.getPatient(), sessionDto.getConcentration());
         sessionMapper.updateEntityFromDTO(session, sessionDto);
+        session.setUpdatedAt(OffsetDateTime.now(clock));
         session.computeClinicalDate();
         session = sessionRepository.save(session);
         
@@ -141,7 +150,8 @@ public class SessionServiceImpl implements SessionService {
         // 3) forzar ownership: paciente desde path
         session.setPatient(patient);
 
-        if (session.getDate() == null) session.setDate(LocalDate.now());
+        if (session.getDate() == null) session.setDate(LocalDate.now(clock));
+        session.setCreatedAt(OffsetDateTime.now(clock));
         session.computeClinicalDate();
 
         Session saved = sessionRepository.save(session);
@@ -185,7 +195,9 @@ public class SessionServiceImpl implements SessionService {
             throw new IllegalArgumentException("concentration is required");
         }
 
-        boolean fixed = FIXED_CONCENTRATIONS.stream()
+        Set<Float> allowedFixed = (patient.getBagBrand() != null ? patient.getBagBrand() : BagBrand.NEFRA)
+                .getFixedConcentrations();
+        boolean fixed = allowedFixed.stream()
                 .anyMatch(value -> sameConcentration(value, concentration));
         boolean custom = patient.getCustomConcentrations().stream()
                 .anyMatch(value -> sameConcentration(value, concentration));

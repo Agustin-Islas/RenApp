@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:frontend_dialysis_record/core/design/design.dart';
+import 'package:frontend_dialysis_record/core/utils/bag_brand_catalog.dart';
 import 'package:frontend_dialysis_record/core/utils/concentration_formatter.dart';
 import 'package:frontend_dialysis_record/core/providers/providers.dart';
 import 'package:frontend_dialysis_record/core/router/app_router.dart';
@@ -31,6 +32,7 @@ class _PatientProfileScreenState extends ConsumerState<PatientProfileScreen> {
 
   late DateTime _dateOfBirth;
   late List<double> _customConcentrations;
+  BagBrand _bagBrand = BagBrand.nefra;
   bool _saving = false;
   bool _loaded = false;
   bool _isEditing = false;
@@ -55,6 +57,7 @@ class _PatientProfileScreenState extends ConsumerState<PatientProfileScreen> {
     _numberCtrl.text = me.number ?? '';
     _dateOfBirth = DateTime.tryParse(me.dateOfBirth ?? '') ?? DateTime(1990);
     _customConcentrations = [...me.customConcentrations]..sort();
+    _bagBrand = me.bagBrand;
     _loaded = true;
   }
 
@@ -76,13 +79,62 @@ class _PatientProfileScreenState extends ConsumerState<PatientProfileScreen> {
 
   Future<void> _manageConcentrations() async {
     final result = await CustomConcentrationsEditor.show(
-        context, _customConcentrations);
+      context,
+      _customConcentrations,
+      bagBrand: _bagBrand,
+    );
     if (result != null) {
       setState(() => _customConcentrations = result);
       if (!_isEditing) {
         // Si no estamos editando el perfil entero, guardamos automáticamente
         await _save();
       }
+    }
+  }
+
+  Future<void> _changeBagBrand(BagBrand nextBrand) async {
+    if (_saving || nextBrand == _bagBrand) return;
+    final me = ref.read(authStateProvider).valueOrNull;
+    final id = me?.id;
+    final hadOverlap = _customConcentrations.any(
+      (c) => BagBrandCatalog.isFixedForBrand(c, nextBrand),
+    );
+    setState(() {
+      _bagBrand = nextBrand;
+      _customConcentrations = _customConcentrations
+          .where((c) => !BagBrandCatalog.isFixedForBrand(c, nextBrand))
+          .toList();
+    });
+    if (_isEditing || id == null) return;
+
+    if (hadOverlap) {
+      await _save();
+      return;
+    }
+
+    setState(() => _saving = true);
+    try {
+      await ref.read(patientControllerProvider).updateBagBrand(
+            patientId: id,
+            bagBrand: nextBrand,
+          );
+      await ref.read(authStateProvider.notifier).refresh();
+      if (mounted) {
+        AppSnackBar.success(
+          context,
+          'Esquema actualizado a ${nextBrand.displayName}',
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _bagBrand = me?.bagBrand ?? BagBrand.nefra);
+        final message = e is AppException
+            ? e.message
+            : 'No se pudo actualizar el esquema de bolsas.';
+        AppSnackBar.error(context, message);
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
   }
 
@@ -104,6 +156,7 @@ class _PatientProfileScreenState extends ConsumerState<PatientProfileScreen> {
         address: _addressCtrl.text.trim(),
         number: int.parse(_numberCtrl.text.trim()),
         customConcentrations: _customConcentrations,
+        bagBrand: _bagBrand,
       );
       await ref.read(authStateProvider.notifier).refresh();
       if (mounted) {
@@ -424,14 +477,52 @@ class _PatientProfileScreenState extends ConsumerState<PatientProfileScreen> {
                             )
                           ],
                         ),
+                        const SizedBox(height: AppSpacing.sm),
+                        Text(
+                          'Marca de bolsas (${_bagBrand.displayName})',
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                                fontWeight: FontWeight.w600,
+                              ),
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        SizedBox(
+                          width: double.infinity,
+                          child: SegmentedButton<BagBrand>(
+                            segments: const [
+                              ButtonSegment<BagBrand>(
+                                value: BagBrand.nefra,
+                                label: Text('Nefra (2,3%)'),
+                              ),
+                              ButtonSegment<BagBrand>(
+                                value: BagBrand.baxter,
+                                label: Text('Baxter (2,5%)'),
+                              ),
+                            ],
+                            selected: {_bagBrand},
+                            onSelectionChanged: _saving
+                                ? null
+                                : (selection) => _changeBagBrand(selection.first),
+                          ),
+                        ),
                         const SizedBox(height: AppSpacing.md),
                         Wrap(
                           spacing: AppSpacing.sm,
                           runSpacing: AppSpacing.sm,
                           children: [
-                            _DotChip(label: 'Amarillo 1,5%', color: Colors.yellow.shade700),
-                            _DotChip(label: 'Verde 2,3%', color: Colors.green.shade600),
-                            _DotChip(label: 'Rojo 4,25%', color: Colors.red.shade600),
+                            const _DotChip(
+                              label: 'Amarillo 1,5%',
+                              color: BagBrandCatalog.yellowColor,
+                            ),
+                            _DotChip(
+                              label:
+                                  'Verde ${_formatConcentration(_bagBrand.greenConcentration)}%',
+                              color: BagBrandCatalog.greenColor,
+                            ),
+                            const _DotChip(
+                              label: 'Rojo 4,25%',
+                              color: BagBrandCatalog.redColor,
+                            ),
                             ..._customConcentrations.map(
                               (value) => _DotChip(
                                 label: '${_formatConcentration(value)}%',

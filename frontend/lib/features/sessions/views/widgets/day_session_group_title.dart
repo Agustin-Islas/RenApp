@@ -7,6 +7,7 @@ class DaySessionGroupTitle extends StatelessWidget {
   final int changesCount;
   final int totalMl;
   final bool hasObservations;
+  final bool hasAuditAlert;
 
   const DaySessionGroupTitle({
     super.key,
@@ -14,6 +15,7 @@ class DaySessionGroupTitle extends StatelessWidget {
     required this.changesCount,
     required this.totalMl,
     required this.hasObservations,
+    this.hasAuditAlert = false,
   });
 
   String _signed(int value) => value > 0 ? '+$value' : value.toString();
@@ -37,6 +39,16 @@ class DaySessionGroupTitle extends StatelessWidget {
           children: [
             if (hasObservations)
               Icon(PhosphorIconsRegular.note, size: 18, color: scheme.primary),
+            if (hasAuditAlert)
+              Tooltip(
+                message:
+                    'Incluye registro(s) con carga asincrónica o en bloque',
+                child: Icon(
+                  PhosphorIconsRegular.clockCountdown,
+                  size: 16,
+                  color: AppColors.warning,
+                ),
+              ),
             _MetaPill(
               label: 'Cambios: $changesCount',
               icon: PhosphorIconsRegular.arrowsClockwise,

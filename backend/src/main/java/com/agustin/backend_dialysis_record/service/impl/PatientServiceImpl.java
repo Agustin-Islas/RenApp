@@ -4,6 +4,7 @@ import com.agustin.backend_dialysis_record.dto.LinkedDoctorDto;
 import com.agustin.backend_dialysis_record.dto.PatientDto;
 import com.agustin.backend_dialysis_record.dto.PatientMeDto;
 import com.agustin.backend_dialysis_record.mapper.PatientMapper;
+import com.agustin.backend_dialysis_record.model.BagBrand;
 import com.agustin.backend_dialysis_record.model.DoctorPatientAccess;
 import com.agustin.backend_dialysis_record.model.InvitationStatus;
 import com.agustin.backend_dialysis_record.model.LinkAudit;
@@ -32,7 +33,6 @@ import java.util.UUID;
 @Service
 @Transactional
 public class PatientServiceImpl implements PatientService {
-    private static final Set<Float> FIXED_CONCENTRATIONS = Set.of(1.5f, 2.3f, 4.25f);
 
     private final PatientRepository patientRepository;
     private final UserAccountRepository userAccountRepository;
@@ -78,7 +78,8 @@ public class PatientServiceImpl implements PatientService {
 
     @Override
     public PatientDto create(PatientDto patientDto, UUID creatorDoctorId) {
-        validateCustomConcentrations(patientDto.getCustomConcentrations());
+        BagBrand brand = patientDto.getBagBrand() != null ? patientDto.getBagBrand() : BagBrand.NEFRA;
+        validateCustomConcentrations(patientDto.getCustomConcentrations(), brand);
         Patient savePatient = patientRepository.save(patientMapper.toEntity(patientDto));
         
         if (creatorDoctorId != null) {
@@ -100,7 +101,10 @@ public class PatientServiceImpl implements PatientService {
 
         Patient patient = patientRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Patient not found with id: " + id));
-        validateCustomConcentrations(patientDto.getCustomConcentrations());
+        BagBrand effectiveBrand = patientDto.getBagBrand() != null
+                ? patientDto.getBagBrand()
+                : (patient.getBagBrand() != null ? patient.getBagBrand() : BagBrand.NEFRA);
+        validateCustomConcentrations(patientDto.getCustomConcentrations(), effectiveBrand);
         patientMapper.updateEntityFromDTO(patient, patientDto);
         Patient savePatient = patientRepository.save(patient);
         return patientMapper.toDto(savePatient);
@@ -149,6 +153,7 @@ public class PatientServiceImpl implements PatientService {
         dto.setDateOfBirth(base.getDateOfBirth());
         dto.setAddress(base.getAddress());
         dto.setNumber(base.getNumber());
+        dto.setBagBrand(base.getBagBrand());
         dto.setCustomConcentrations(base.getCustomConcentrations());
 
         //by user
@@ -207,9 +212,22 @@ public class PatientServiceImpl implements PatientService {
         linkAuditRepository.save(audit);
     }
 
-    private void validateCustomConcentrations(List<Float> values) {
+    @Override
+    public PatientDto updateBagBrand(UUID patientId, BagBrand bagBrand) {
+        Patient patient = patientRepository.findById(patientId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Paciente no encontrado"));
+        BagBrand effectiveBrand = bagBrand != null ? bagBrand : BagBrand.NEFRA;
+        patient.setBagBrand(effectiveBrand);
+        patient.getCustomConcentrations().removeIf(
+                value -> effectiveBrand.getFixedConcentrations().stream().anyMatch(fixed -> sameConcentration(fixed, value))
+        );
+        return patientMapper.toDto(patientRepository.save(patient));
+    }
+
+    private void validateCustomConcentrations(List<Float> values, BagBrand bagBrand) {
         if (values == null || values.isEmpty()) return;
 
+        Set<Float> fixedSet = (bagBrand != null ? bagBrand : BagBrand.NEFRA).getFixedConcentrations();
         Set<Integer> normalized = new HashSet<>();
         for (Float value : values) {
             if (value == null) {
@@ -222,7 +240,7 @@ public class PatientServiceImpl implements PatientService {
             if (Math.abs(value * 10 - key) > 0.0001f) {
                 throw new IllegalArgumentException("custom concentrations must use one decimal");
             }
-            if (FIXED_CONCENTRATIONS.stream().anyMatch(fixed -> sameConcentration(fixed, value))) {
+            if (fixedSet.stream().anyMatch(fixed -> sameConcentration(fixed, value))) {
                 throw new IllegalArgumentException("custom concentrations cannot duplicate fixed concentrations");
             }
             if (!normalized.add(key)) {

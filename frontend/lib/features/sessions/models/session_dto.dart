@@ -18,6 +18,9 @@ class SessionDto {
   final String? patientName;
   final String? patientId;
 
+  final String? createdAt;
+  final String? updatedAt;
+
   SessionDto({
     this.id,
     this.date,
@@ -32,6 +35,8 @@ class SessionDto {
     this.severityLevel,
     this.patientName,
     this.patientId,
+    this.createdAt,
+    this.updatedAt,
   });
 
   String? get effectiveDate => clinicalDate ?? date;
@@ -68,6 +73,8 @@ class SessionDto {
       severityLevel: toInt(json['severityLevel']),
       patientName: json['patientName']?.toString(),
       patientId: json['patientId']?.toString(),
+      createdAt: json['createdAt']?.toString(),
+      updatedAt: json['updatedAt']?.toString(),
     );
   }
 }

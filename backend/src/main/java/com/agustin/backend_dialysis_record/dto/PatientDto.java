@@ -1,5 +1,6 @@
 package com.agustin.backend_dialysis_record.dto;
 
+import com.agustin.backend_dialysis_record.model.BagBrand;
 import jakarta.validation.constraints.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -39,4 +40,8 @@ public class PatientDto {
     private Long number;
 
     private List<Float> customConcentrations = new ArrayList<>();
+
+    private BagBrand bagBrand = BagBrand.NEFRA;
+
+    private ClinicalPreviewDto clinicalPreview;
 }

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frontend_dialysis_record/core/providers/providers.dart';
 import 'package:frontend_dialysis_record/features/auth/models/me_response.dart';
+import 'package:frontend_dialysis_record/features/patients/models/patient_clinical_models.dart';
 import 'package:frontend_dialysis_record/features/sessions/models/session_dto.dart';
 import 'package:frontend_dialysis_record/features/sessions/models/session_summary.dart';
 
@@ -71,3 +72,32 @@ final allPatientsProvider = FutureProvider.autoDispose<List<MeResponse>>((
   final controller = ref.watch(patientControllerProvider);
   return controller.getAllPatients();
 });
+
+/// Ventana extendida ±3 días para evitar puntos ciegos al detectar ráfagas en fronteras de mes.
+final auditBoundarySessionsProvider = FutureProvider.autoDispose
+    .family<List<SessionDto>, ({String patientId, DateTime month})>((
+      ref,
+      params,
+    ) async {
+      final controller = ref.watch(patientControllerProvider);
+      final monthStart = DateTime(params.month.year, params.month.month, 1);
+      final monthEnd = DateTime(params.month.year, params.month.month + 1, 0);
+      return controller.getSessionsByDateRange(
+        patientId: params.patientId,
+        startDate: monthStart.subtract(const Duration(days: 3)),
+        endDate: monthEnd.add(const Duration(days: 3)),
+      );
+    });
+
+/// Ficha clínica basal retrospectiva + historial evolutivo completo del paciente.
+final patientClinicalSummaryProvider = FutureProvider.autoDispose
+    .family<PatientClinicalSummary, ({String patientId, DateTime asOfDate})>((
+      ref,
+      params,
+    ) async {
+      final controller = ref.watch(patientControllerProvider);
+      return controller.getClinicalSummary(
+        patientId: params.patientId,
+        asOfDate: params.asOfDate,
+      );
+    });

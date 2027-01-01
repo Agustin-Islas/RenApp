@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:frontend_dialysis_record/core/design/design.dart';
 import 'package:frontend_dialysis_record/core/providers/providers.dart';
+import 'package:frontend_dialysis_record/core/utils/bag_brand_catalog.dart';
 import 'package:frontend_dialysis_record/core/widgets/widgets.dart';
 import 'package:frontend_dialysis_record/features/auth/providers/auth_providers.dart';
 import 'package:frontend_dialysis_record/features/patients/views/widgets/session_expansion_card.dart';
@@ -143,6 +144,7 @@ class PatientTodayScreenState extends ConsumerState<PatientTodayScreen> {
         initialSession: session,
         customConcentrations: me?.customConcentrations ?? [],
         existingSessions: existingSessions,
+        bagBrand: me?.bagBrand ?? BagBrand.nefra,
         onSubmit: (data) async {
           try {
             if (session == null) {
